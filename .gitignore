@@ -1,0 +1,23 @@
+CMakeFiles/*
+CMakeCache.txt
+cmake_install.cmake
+epilepsy
+Dataset/*
+.idea/*
+Archive/*
+
+# Kernel module build artifacts
+*.o
+*.o.d
+*.ko
+*.mod
+*.mod.c
+*.mod.o
+*.mod.cmd
+*.cmd
+*.symvers
+modules.order
+.tmp_versions/
+
+# Compiled binaries
+overlay_userspace/blue_overlay
