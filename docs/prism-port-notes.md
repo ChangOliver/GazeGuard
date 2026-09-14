@@ -140,14 +140,11 @@ capture work, so the period was the sum of the two. Measured per frame at
 Sleeping another 16 ms on top gave a ~32 ms period. Deadline pacing
 (`sleep_until`) took the measured rate from 27.6 to 52.7 events/s.
 
-Remaining headroom to reach 60 Hz, all outside the proven core:
-
-- fuse BGR0 to float in a single pass, saving roughly 3 ms (the
-  `combined_no_opencv.cpp` variant already does this)
-- stop re-parsing `/proc/drm_fb_pixels` on every frame; geometry rarely
-  changes
-- the 10.5 ms read dominates and would need an mmap-style kernel interface
-  rather than `read()`
+Raising the userspace sample rate beyond this point does **not** help, for
+the reason measured below: the module produces new captures at about 30 Hz,
+so polling faster only re-reads the same snapshot. An earlier version of
+these notes recommended chasing 60 Hz by fusing the conversion pass and
+caching the geometry parse. That advice was wrong and has been removed.
 
 ## Sampling rate is not latency
 
@@ -160,19 +157,123 @@ Two different problems, often conflated:
   mitigation. This is an actuation issue, and is the ~60 ms / four-frame
   figure discussed in `README.md`.
 
-They share a root cause in the capture path but need different fixes. The
-figures above are throughput, **not** latency; end-to-end latency has not
-been measured. Doing so properly means timestamping at
-`drm_framebuffer_init` in the module and carrying that through to the
-verdict.
+They share a root cause in the capture path but need different fixes. Both
+are measured below.
 
-## Not yet verified
+## Measured throughput and latency
 
-- The detector has never been observed firing on genuine flashing content.
-  The core is byte-verified against PRISM, so the arithmetic is sound, but
-  the wiring has only been exercised on ordinary desktop content (plus
-  `-size -1`, which forces `minSafeArea` to 0 and makes ordinary motion
-  qualify -- that confirmed the reporting path, not the detection maths).
-  A `-video <path>` test input would allow cross-checking against PRISM's
-  own `results.csv` baseline without displaying photosensitive content.
-- End-to-end latency, as above.
+No kernel change was needed to measure this. The module already records
+`capture->timestamp = ktime_get_ns()` and prints it per capture, and
+`ktime_get_ns()` shares the `CLOCK_MONOTONIC` epoch with userspace, so the
+age of a capture is directly computable from `/proc/drm_fb_pixels`.
+
+300 samples at 1920x1080, near-idle desktop. All values in milliseconds:
+
+| | min | p50 | p95 | max |
+| --- | --- | --- | --- | --- |
+| age when info read | 19.74 | 48.86 | 323.56 | 510.74 |
+| age after `/proc/drm_fb_raw` read | 21.38 | 50.55 | 325.79 | 513.92 |
+| age after pixel conversion | 25.83 | 57.21 | 335.74 | 526.47 |
+| interval between new captures | 29.15 | 33.91 | 300.55 | 517.47 |
+
+Duplicate reads, meaning the newest capture timestamp was unchanged from the
+previous poll: **166 of 300, or 55.3%**.
+
+**These figures are workload-dependent.** The desktop was near-idle during
+the run, which is what the 300 ms p95 and 517 ms max reflect. Under
+fullscreen video the compositor may create framebuffers at 60 Hz, which
+would change the inter-arrival figure substantially. Re-run the probe under
+the actual flashing test content before citing any of this.
+
+### Throughput: roughly half the displayed frames are never captured
+
+The module snapshots pixels when `drm_framebuffer_init` fires, which is
+framebuffer *creation*, not frame *display*. The two are unrelated events.
+Measured creation rate is about 30 Hz against a 60 Hz display, so
+approximately half of what the viewer sees is never sampled at all.
+
+Polling faster cannot recover those frames -- the data does not exist to be
+read, which is why 55% of reads return a snapshot already seen. Fixing this
+requires changing what the module hooks, from `drm_framebuffer_init` to the
+page-flip / vblank path. That is the same hook `framerate_freeze` needs and
+currently misses, per the note in `VM_SETUP.md` that the compositor uses
+atomic page flips rather than the legacy ioctl.
+
+The duplicate reads are themselves harmless to detection. Re-reading an
+identical frame yields no transition in either channel, and a
+`(false, false)` event increments nothing when pushed and decrements
+nothing when evicted; the window is time-based, so duplicates do not evict
+real events early either. They only inflate the `events emitted` counter,
+which therefore overstates how much distinct content was actually examined.
+
+### Latency: a verdict is roughly 90 ms behind the content
+
+Median age of pixels by the time they are converted and usable is 57 ms,
+made up of roughly 49 ms waiting in the kernel ring for userspace to poll,
+10 ms copying 8.3 MB out of `/proc` with `read()`, and 6 ms converting the
+pixel format. Detection then needs a *second* frame to observe a
+transition, adding another capture interval of about 34 ms.
+
+The root cause is that the interface is pull-based: nothing signals that a
+frame arrived, so userspace polls and then copies 8.3 MB through a proc
+file.
+
+Note the module's timestamp is taken at framebuffer creation, which
+precedes scanout, so these ages are an upper bound on true
+scanout-to-verdict latency. Measuring that exactly would require hooking
+the page flip.
+
+### Consequence for mitigation
+
+At ~90 ms the frame has been on screen for several refreshes, so blocking
+it is not possible. Masking or overlay after the fact is the only option,
+which matches the conclusion already recorded in `README.md`.
+
+### Consequence for detection: the aliasing band is the worst one
+
+Sampling at ~30 Hz reliably catches slow flashing in the 3-10 Hz range,
+where transitions are far enough apart. But photosensitive sensitivity
+peaks around 15-20 Hz, and a 15 Hz flash has transitions roughly every
+33 ms -- almost exactly the measured sampling interval -- so it can alias to
+no observed change.
+
+This makes the throughput gap a **potential false-negative source precisely
+in the band where risk is highest**, not merely a performance concern. It
+should be stated as a known limitation of the current capture path.
+
+## Open problem: real-time detection
+
+Deferred deliberately, 2026-09-14. The tool is being made functional and
+usable first; real-timeness is intended as a separate contribution.
+
+To revisit:
+
+- change the module's trigger from `drm_framebuffer_init` to the page-flip
+  or vblank path, so captures track displayed frames rather than buffer
+  allocation
+- replace the pull-based 8.3 MB `read()` with something push-based or
+  mmap-backed, to remove the ~49 ms polling wait and the ~10 ms copy
+- quantify the aliasing false-negative rate in the 15-20 Hz band, ideally
+  against synthetic content at known frequencies
+- re-measure everything above under the real flashing workload rather than
+  a near-idle desktop
+
+## Verification status
+
+Verified:
+
+- the copied core is byte-identical to PRISM's, checked by diffing the
+  extracted region; see "Deviations from verbatim" above
+- no data races, over a 25 s ThreadSanitizer run
+- end-to-end detection on genuine flashing content, confirmed manually by
+  the author on 2026-09-14
+- throughput and latency, as measured above, on a near-idle desktop
+
+Not verified:
+
+- true scanout-to-verdict latency. The figures above start from framebuffer
+  creation, which precedes scanout, so they are an upper bound.
+- behaviour under the real flashing workload rather than a near-idle
+  desktop. The capture inter-arrival figure in particular is expected to
+  change.
+- the aliasing false-negative rate in the 15-20 Hz band.
