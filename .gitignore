@@ -33,3 +33,4 @@ epilepsy_monitor
 *.swp
 .*.swp
 epilepsy_monitor_prism
+overlay_userspace/overlay_guard
