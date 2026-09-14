@@ -454,7 +454,6 @@ static void detectionThread(int screenSize, int viewingDistance) {
     int rows = 0, cols = 0;
     int minSafe = 0;
     uint64_t lastSeq = 0;
-    bool reportedFlash = false, reportedRed = false;
 
     while (running) {
         double ts;
@@ -543,23 +542,23 @@ static void detectionThread(int screenSize, int viewingDistance) {
         if (freqLum > 6) hasFlash = true;
         if (freqCol > 6) hasRed = true;
 
-        // Latched reporting. PRISM breaks out of its loop here; a monitor has
-        // to continue, so the window is left to age out on its own and no
-        // counter is reset - that would be a state transition the proofs do
-        // not model.
-        if (hasFlash && !reportedFlash) {
-            reportedFlash = true;
+        // Report on the live window predicate rather than the latched flags.
+        // The one-second window ages out on its own, so this reports
+        // continuously while the risk persists and goes quiet when the
+        // flashing stops - the behaviour the previous detector had. PRISM
+        // breaks out of its loop here; a monitor must continue, so
+        // hasFlash/hasRed stay latched for the final summary and no counter
+        // is reset. Resetting would be a state transition the proofs do not
+        // model; reporting cadence is presentation only and touches nothing
+        // the proofs constrain.
+        if (freqLum > 6 || freqCol > 6) {
             epilepsy_detected = true;
-            cout << "\n*** LUMINANCE FLASH RISK *** t=" << currentTime
-                 << "s  transitions/s=" << freqLum
-                 << "  area=" << f[1].harmfulLumCount << "/" << minSafe << endl;
-        }
-        if (hasRed && !reportedRed) {
-            reportedRed = true;
-            epilepsy_detected = true;
-            cout << "\n*** RED FLASH RISK *** t=" << currentTime
-                 << "s  transitions/s=" << freqCol
-                 << "  area=" << f[1].harmfulColCount << "/" << minSafe << endl;
+            cout << "\n*** EPILEPSY RISK DETECTED! ***" << endl;
+            cout << "Flash detected: " << (freqLum > 6) << endl;
+            cout << "Red pattern detected: " << (freqCol > 6) << endl;
+            cout << "Harmful luminance count: " << f[1].harmfulLumCount << endl;
+            cout << "Harmful color count: " << f[1].harmfulColCount << endl;
+            cout << "********************************\n" << endl;
         }
 
         /* Shift frames by 1 */
@@ -578,6 +577,7 @@ static void detectionThread(int screenSize, int viewingDistance) {
     cout << "no usable capture info    : " << staleInfo.load() << endl;
     cout << "(the proof assumes one event per adjacent frame pair; the above "
             "are gaps in that assumption)" << endl;
+    cout << "latched: hasFlash=" << hasFlash << " hasRed=" << hasRed << endl;
 }
 
 static string_view getOpt(const vector<string_view>& a, string_view name) {
