@@ -1,28 +1,3 @@
-// Real-time framebuffer epilepsy monitor using the PRISM detection core.
-//
-// The detection algorithm is formally specified and proved in PRISM's rocq/
-// directory (luminance_new.v, redflash.v, flash_area_new.v,
-// flash_frequency.v, VideoProcessor.v). Everything between the
-// "PRISM CORE - VERBATIM" markers below is copied unchanged from
-// PRISM/CPU_version/main.cpp. Do not alter it: any change invalidates the
-// proofs and they would have to be redone.
-//
-// What differs from PRISM is the frame source only. PRISM reads a video file
-// with cv::VideoCapture at a constant container frame rate; this reads live
-// frames from the DRM framebuffer extractor module via /proc. Three
-// consequences, all confined to plumbing:
-//
-//   1. Timestamps come from a monotonic clock at capture time rather than
-//      frameIndex/fps. flash_frequency.v treats event times abstractly as
-//      ordered timestamps, so truthful monotonic stamps instantiate it.
-//   2. Geometry can change at runtime, so the analysis buffers are
-//      reallocated and detector state is reset when it does. PRISM takes
-//      fixed -h/-w and never needs this.
-//   3. A live source can drop frames, which violates the dense
-//      FramePairTransitionFlags contract the rate checker assumes (one tuple
-//      per adjacent frame pair, including (false,false)). Drops are counted
-//      and reported so the sampling gap is explicit rather than implied away.
-
 #include <iostream>
 #include <fstream>
 #include <vector>
@@ -45,36 +20,27 @@ using namespace std;
 using namespace std::chrono;
 using namespace cv;
 
+// Configuration constants
 #ifndef PROC_FB_PATH
 #define PROC_FB_PATH "/proc/drm_fb_raw"
 #endif
 #ifndef PROC_FB_INFO
 #define PROC_FB_INFO "/proc/drm_fb_pixels"
 #endif
-
-// Capture cadence only; detection timing comes from real timestamps.
 #define TARGET_FPS 60
 #define FRAME_INTERVAL_MS (1000 / TARGET_FPS)
-
-// The module kprobes drm_framebuffer_init and so captures every framebuffer
-// any client creates, including 256x256 Intel cursor planes.
 #define MIN_FB_WIDTH  640
 #define MIN_FB_HEIGHT 480
-
-// ===================== PRISM CORE - VERBATIM - BEGIN =====================
-// Copied from PRISM/CPU_version/main.cpp. Proven in PRISM/rocq/.
-// The only edits are marked PLUMBING: worker threads read geometry and the
-// frame from ThreadData instead of file-scope globals, because a live capture
-// thread can resize buffers concurrently. No arithmetic is altered.
 
 #define NTHREADS    24
 #define pixelDensity(w, h, s) sqrt(w*w + h*h) / s
 #define minSafeArea(vd, pd)  vd*vd*pd*pd*0.1745*0.1309*0.25   // Technique G176: Keeping the flashing area small enough
 
+// Frame structure for epilepsy detection
 struct Frame {
-    Mat I;
-    Mat Rr;
-    Mat_<Point2f> S;
+    Mat I;              // Luminance
+    Mat Rr;             // Red ratio
+    Mat_<Point2f> S;    // Chromaticity coordinates
     int harmfulLumCount, harmfulColCount;
     Mat_<bool> isIncLum, isDecLum;
     Mat_<bool> isIncCol, isDecCol;
@@ -95,9 +61,9 @@ struct Frame {
 struct ThreadData {
     int index;
     int countLum, countCol;
-    const Mat* framePtr;        // PLUMBING: frame under analysis
-    int resolution_h;           // PLUMBING: geometry snapshotted with it
-    int resolution_w;           // PLUMBING
+    const Mat* framePtr;
+    int resolution_h;
+    int resolution_w;
 };
 
 struct TemporalTransitionEvent {
@@ -106,10 +72,41 @@ struct TemporalTransitionEvent {
     bool color;
 };
 
+struct FramebufferInfo {
+    uint32_t width, height;
+    uint32_t format;
+    uint32_t pitch;
+    bool valid;
+};
+
+struct CapturedFrame {
+    Mat data;
+    double timestamp = 0.0;
+    uint64_t seq = 0;
+};
+
+// Global variables
 Frame f[2];
 bool HDR = false;
 constexpr int LUT_SIZE = 256;
 vector<float> gammaLUT;
+
+static CapturedFrame published;
+static mutex frame_mutex;
+static condition_variable frame_ready;
+static atomic<bool> running(true);
+static atomic<bool> epilepsy_detected(false);
+
+static atomic<uint64_t> shortReads(0);
+static atomic<uint64_t> staleInfo(0);
+static uint64_t missedFrames = 0;
+static uint64_t eventsEmitted = 0;
+
+static steady_clock::time_point t0;
+
+static double nowSeconds() {
+    return duration_cast<duration<double>>(steady_clock::now() - t0).count();
+}
 
 /* Fast inverse gamma correction using the lookup table */
 inline float inverseGammaFast(float value) {
@@ -119,14 +116,24 @@ inline float inverseGammaFast(float value) {
     return gammaLUT[(int)value];
 }
 
+static vector<float> readBinaryFile(const string& fileName) {
+    vector<float> ret;
+    float v;
+    ifstream in(fileName, std::ios::binary);
+    while (in.read(reinterpret_cast<char*>(&v), sizeof(float))) {
+        ret.push_back(v);
+    }
+    return ret;
+}
+
 /* Calculate luminance and color of pixels */
 void* calcLumColor(void* arg) {
 
     ThreadData* threadData = static_cast<ThreadData*>(arg);
     int index = threadData->index; // thread number
-    const Mat& frame = *threadData->framePtr;                 // PLUMBING
-    const int resolution_h = threadData->resolution_h;        // PLUMBING
-    const int resolution_w = threadData->resolution_w;        // PLUMBING
+    const Mat& frame = *threadData->framePtr;
+    const int resolution_h = threadData->resolution_h;
+    const int resolution_w = threadData->resolution_w;
     int rowsPerThread = ceil(static_cast<double>(resolution_h) / NTHREADS);
     int startRow = index * rowsPerThread;
     int endRow = min(startRow + rowsPerThread, resolution_h);
@@ -146,9 +153,9 @@ void* calcLumColor(void* arg) {
             const Vec3f &pixel = pixelRow[j];
 
             /* Inverse Gamma Correction */
-            float r = inverseGammaFast(pixel[2]);
-            float g = inverseGammaFast(pixel[1]);
-            float b = inverseGammaFast(pixel[0]);
+            float r = inverseGammaFast(pixel[2]); // Red channel
+            float g = inverseGammaFast(pixel[1]); // Green channel
+            float b = inverseGammaFast(pixel[0]); // Blue channel
 
             /* CIE XYZ color space conversion */
             float X = b * 0.1804375 + g * 0.3575761 + r * 0.4124564;
@@ -171,8 +178,8 @@ void* checkLumColThresh(void* arg) {
 
     ThreadData* threadData = static_cast<ThreadData*>(arg);
     int index = threadData->index; // thread number
-    const int resolution_h = threadData->resolution_h;        // PLUMBING
-    const int resolution_w = threadData->resolution_w;        // PLUMBING
+    const int resolution_h = threadData->resolution_h;
+    const int resolution_w = threadData->resolution_w;
     int rowsPerThread = ceil(static_cast<double>(resolution_h) / NTHREADS);
     int startRow = index * rowsPerThread;
     int endRow = min(startRow + rowsPerThread, resolution_h);
@@ -260,56 +267,7 @@ void* checkLumColThresh(void* arg) {
     return nullptr;
 }
 
-/* Copied from PRISM/CPU_version/utils.cpp */
-static vector<float> readBinaryFile(const string& fileName) {
-    vector<float> ret;
-    float v;
-    ifstream in(fileName, std::ios::binary);
-    while (in.read(reinterpret_cast<char*>(&v), sizeof(float))) {
-        ret.push_back(v);
-    }
-    return ret;
-}
-
-// ====================== PRISM CORE - VERBATIM - END ======================
-
-// ---------------------------- live frame source ----------------------------
-
-struct FramebufferInfo {
-    uint32_t width, height;
-    uint32_t format;
-    uint32_t pitch;
-    bool valid;
-};
-
-// A published frame plus the monotonic time it was captured and a sequence
-// number, so the detector can tell "no new frame" from "frames were missed".
-struct CapturedFrame {
-    Mat data;               // CV_32FC3, channel order BGR, range 0..255
-    double timestamp = 0.0; // seconds, monotonic
-    uint64_t seq = 0;
-};
-
-static CapturedFrame published;          // guarded by frame_mutex
-static mutex frame_mutex;
-static condition_variable frame_ready;
-static atomic<bool> running(true);
-static atomic<bool> epilepsy_detected(false);
-
-// Sampling-gap accounting: the proof assumes one event per adjacent frame
-// pair, so anything that breaks adjacency is recorded rather than hidden.
-static atomic<uint64_t> shortReads(0);    // /proc served fewer bytes than sized
-static atomic<uint64_t> staleInfo(0);     // no display-sized capture available
-static uint64_t missedFrames = 0;         // detector fell behind the capture
-static uint64_t eventsEmitted = 0;        // dense events actually pushed
-
-static steady_clock::time_point t0;
-static double nowSeconds() {
-    return duration_cast<duration<double>>(steady_clock::now() - t0).count();
-}
-
-// Parse each "Capture N:" block and take the largest with pixel data. Taking
-// the last block instead latches onto the cursor plane when the mouse moves.
+// Read framebuffer information from proc
 static FramebufferInfo readFramebufferInfo() {
     FramebufferInfo best = {0};
 
@@ -343,8 +301,6 @@ static FramebufferInfo readFramebufferInfo() {
         } else if (line.find("Pitch:") != string::npos) {
             sscanf(line.c_str(), " Pitch: %u", &cur.pitch);
         } else if (line.find("Pixel data:") != string::npos) {
-            // "AVAILABLE (LINEAR)" vs "NOT AVAILABLE" - the latter contains
-            // the former as a substring.
             has_pixels = line.find("NOT AVAILABLE") == string::npos &&
                          line.find("AVAILABLE") != string::npos;
         }
@@ -355,23 +311,27 @@ static FramebufferInfo readFramebufferInfo() {
     return best;
 }
 
-// BGR0 -> BGR. PRISM's core indexes pixel[2]/[1]/[0] as r/g/b over a BGR Mat
-// scaled 0..255, which is what VideoCapture + convertTo(CV_32FC3) yields, so
-// this must match that layout and range exactly.
-static Mat convertBGR0toBGR(const uint8_t* bgr0, int width, int height) {
-    Mat out(height, width, CV_8UC3);
+// Convert BGR0 to BGR for OpenCV
+static Mat convertBGR0toBGR(const uint8_t* bgr0_data, int width, int height) {
+    Mat bgr_frame(height, width, CV_8UC3);
+
     for (int y = 0; y < height; y++) {
-        uint8_t* dst = out.ptr<uint8_t>(y);
-        const uint8_t* src = bgr0 + (size_t)y * width * 4;
+        uint8_t* dst = bgr_frame.ptr<uint8_t>(y);
+        const uint8_t* src = bgr0_data + (size_t)y * width * 4;  // BGR0 = 4 bytes per pixel
+
         for (int x = 0; x < width; x++) {
+            // BGR0 format: [B][G][R][0] - copy first 3 bytes, skip padding
             dst[x * 3 + 0] = src[x * 4 + 0]; // B
             dst[x * 3 + 1] = src[x * 4 + 1]; // G
             dst[x * 3 + 2] = src[x * 4 + 2]; // R
+            // Skip src[x * 4 + 3] - padding byte
         }
     }
-    return out;
+
+    return bgr_frame;
 }
 
+// Framebuffer capture thread
 static void framebufferCaptureThread() {
     cout << "Capture thread started" << endl;
 
@@ -379,12 +339,9 @@ static void framebufferCaptureThread() {
     uint64_t seq = 0;
 
     while (running) {
-        // Pace to a fixed period. Sleeping a full frame interval *after*
-        // ~16 ms of capture work halves the effective sample rate, which
-        // widens the gap between sampled and displayed frames that the
-        // dense-event assumption depends on.
         const auto deadline = steady_clock::now() + milliseconds(FRAME_INTERVAL_MS);
 
+        // Get framebuffer info
         FramebufferInfo info = readFramebufferInfo();
         if (!info.valid) {
             staleInfo++;
@@ -392,12 +349,14 @@ static void framebufferCaptureThread() {
             continue;
         }
 
+        // Update resolution if changed
         if (info.width != last_w || info.height != last_h) {
             last_w = info.width;
             last_h = info.height;
             cout << "Capture geometry: " << info.width << "x" << info.height << endl;
         }
 
+        // Read raw framebuffer data
         ifstream fb_file(PROC_FB_PATH, ios::binary);
         if (!fb_file.is_open()) {
             cerr << "Cannot open " << PROC_FB_PATH << endl;
@@ -405,29 +364,27 @@ static void framebufferCaptureThread() {
             continue;
         }
 
-        // The module detiles into a linear width*4 buffer, so the reported
-        // pitch does not apply here.
+        // Calculate expected size (4 bytes per pixel for ARGB)
         size_t expected = (size_t)info.width * info.height * 4;
         vector<uint8_t> raw(expected);
         fb_file.read(reinterpret_cast<char*>(raw.data()), expected);
         size_t got = fb_file.gcount();
         fb_file.close();
 
-        // /proc/drm_fb_raw serves whichever capture the module picked, which
-        // need not be the one we sized against.
         if (got < expected) {
             shortReads++;
             this_thread::sleep_until(deadline);
             continue;
         }
 
+        // Convert to OpenCV format
         Mat bgr = convertBGR0toBGR(raw.data(), info.width, info.height);
         Mat f32;
         bgr.convertTo(f32, CV_32FC3);
 
         {
             lock_guard<mutex> lk(frame_mutex);
-            published.data = f32;          // rebind, never convert in place
+            published.data = f32;
             published.timestamp = nowSeconds();
             published.seq = ++seq;
         }
@@ -438,10 +395,10 @@ static void framebufferCaptureThread() {
     frame_ready.notify_all();
 }
 
+// Main epilepsy detection thread
 static void detectionThread(int screenSize, int viewingDistance) {
     cout << "Detection thread started" << endl;
 
-    // PRISM's per-frame state.
     int freqLum = 0, freqCol = 0;
     deque<TemporalTransitionEvent> oneSecEvents;
     bool hasFlash = false, hasRed = false;
@@ -463,19 +420,15 @@ static void detectionThread(int screenSize, int viewingDistance) {
             frame_ready.wait(lk, [&] { return published.seq != lastSeq || !running; });
             if (!running) break;
             if (published.seq == lastSeq) continue;
-            work = published.data;      // refcounted copy of an immutable buffer
+            work = published.data;
             ts = published.timestamp;
             seq = published.seq;
         }
 
-        // Frames produced while we were busy never became events, so the
-        // event stream is not dense over them. Record, do not hide.
         if (lastSeq != 0 && seq > lastSeq + 1) missedFrames += seq - lastSeq - 1;
         lastSeq = seq;
 
-        // Geometry change: reallocate here, on the thread that owns f[], with
-        // no workers running. Comparisons across a resize are meaningless, so
-        // detector state restarts. PRISM has fixed geometry and no analogue.
+        // Update resolution if changed
         if (work.rows != rows || work.cols != cols) {
             rows = work.rows;
             cols = work.cols;
@@ -484,6 +437,8 @@ static void detectionThread(int screenSize, int viewingDistance) {
             oneSecEvents.clear();
             freqLum = freqCol = 0;
             hasPreviousFrame = false;
+
+            // Calculate minimum safe area
             double pd = (screenSize == -1) ? 0 : pixelDensity(cols, rows, screenSize);
             minSafe = (viewingDistance == -1) ? 0.25 * rows * cols
                                               : minSafeArea(viewingDistance, pd);
@@ -492,6 +447,7 @@ static void detectionThread(int screenSize, int viewingDistance) {
             continue;
         }
 
+        // Multi-threaded luminance and color calculation
         for (int i = 0; i < NTHREADS; i++) {
             threadData[i] = ThreadData{i, 0, 0, &work, rows, cols};
             if (pthread_create(&threads[i], nullptr, &calcLumColor, &threadData[i]) != 0)
@@ -508,6 +464,7 @@ static void detectionThread(int screenSize, int viewingDistance) {
             continue;
         }
 
+        // Multi-threaded harmful luminance and color differences check
         for (int i = 0; i < NTHREADS; i++) {
             threadData[i] = ThreadData{i, 0, 0, &work, rows, cols};
             if (pthread_create(&threads[i], nullptr, &checkLumColThresh, &threadData[i]) != 0)
@@ -516,6 +473,7 @@ static void detectionThread(int screenSize, int viewingDistance) {
         for (int i = 0; i < NTHREADS; i++)
             if (pthread_join(threads[i], nullptr) != 0) perror("Failed to join thread");
 
+        // Aggregate results
         for (int i = 0; i < NTHREADS; i++) {
             f[1].harmfulLumCount += threadData[i].countLum;
             f[1].harmfulColCount += threadData[i].countCol;
@@ -524,7 +482,7 @@ static void detectionThread(int screenSize, int viewingDistance) {
         /* Each accepted, area-qualified transition is one half flash. */
         const bool lumTransition = f[1].harmfulLumCount > minSafe;
         const bool colTransition = f[1].harmfulColCount > minSafe;
-        const double currentTime = ts;   // monotonic capture time, not frameIndex/fps
+        const double currentTime = ts;
         oneSecEvents.push_back({currentTime, lumTransition, colTransition});
         eventsEmitted++;
         if (lumTransition) freqLum++;
@@ -542,15 +500,7 @@ static void detectionThread(int screenSize, int viewingDistance) {
         if (freqLum > 6) hasFlash = true;
         if (freqCol > 6) hasRed = true;
 
-        // Report on the live window predicate rather than the latched flags.
-        // The one-second window ages out on its own, so this reports
-        // continuously while the risk persists and goes quiet when the
-        // flashing stops - the behaviour the previous detector had. PRISM
-        // breaks out of its loop here; a monitor must continue, so
-        // hasFlash/hasRed stay latched for the final summary and no counter
-        // is reset. Resetting would be a state transition the proofs do not
-        // model; reporting cadence is presentation only and touches nothing
-        // the proofs constrain.
+        // Check frequency threshold
         if (freqLum > 6 || freqCol > 6) {
             epilepsy_detected = true;
             cout << "\n*** EPILEPSY RISK DETECTED! ***" << endl;
@@ -575,8 +525,6 @@ static void detectionThread(int screenSize, int viewingDistance) {
     cout << "frames missed by detector : " << missedFrames << endl;
     cout << "short reads from /proc    : " << shortReads.load() << endl;
     cout << "no usable capture info    : " << staleInfo.load() << endl;
-    cout << "(the proof assumes one event per adjacent frame pair; the above "
-            "are gaps in that assumption)" << endl;
     cout << "latched: hasFlash=" << hasFlash << " hasRed=" << hasRed << endl;
 }
 
@@ -591,6 +539,7 @@ static bool hasOpt(const vector<string_view>& a, string_view name) {
 }
 
 int main(int argc, char* argv[]) {
+    // Parse command line arguments
     const vector<string_view> args(argv, argv + argc);
 
     cout << "Real-time Framebuffer Epilepsy Monitor (PRISM core)" << endl;
@@ -607,9 +556,7 @@ int main(int argc, char* argv[]) {
     int viewingDistance = hasOpt(args, "-d")    ? atoi(getOpt(args, "-d").data())    : 60;
     if (hasOpt(args, "-HDR")) { HDR = true; cout << "HDR mode enabled" << endl; }
 
-    // The proofs are stated over sRGB gamma expansion, so PRISM's table is
-    // part of the proven model. pow(x, 2.2) is a different curve and is not
-    // a substitute.
+    /* Prepare inverse gamma lookup table */
     const string lutCandidates[] = {
         hasOpt(args, "-lut") ? string(getOpt(args, "-lut")) : string(),
         "inverseGammaLUT.bin",
@@ -634,6 +581,7 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
+    // Check if kernel module is loaded
     ifstream probeProc(PROC_FB_INFO);
     if (!probeProc.is_open()) {
         cerr << "Cannot access " << PROC_FB_INFO
@@ -648,6 +596,7 @@ int main(int argc, char* argv[]) {
          << viewingDistance << "cm" << endl;
     cout << "Monitoring. Press Enter to stop..." << endl;
 
+    // Start capture and detection threads
     thread capture(framebufferCaptureThread);
     thread detect(detectionThread, screenSize, viewingDistance);
 
