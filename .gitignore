@@ -21,3 +21,14 @@ modules.order
 
 # Compiled binaries
 overlay_userspace/blue_overlay
+
+# Generated test videos (reproducible from Dataset_Generation/*.py)
+Dataset_Generation/flash_vid/
+
+# Compiled detector binary (existing 'epilepsy' rule does not match this name)
+epilepsy_monitor
+
+# Editor and backup junk
+*.bak
+*.swp
+.*.swp
