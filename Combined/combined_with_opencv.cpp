@@ -30,6 +30,12 @@ using namespace cv;
 #define TARGET_FPS 60
 #define FRAME_INTERVAL_MS (1000 / TARGET_FPS)
 
+// The kernel module kprobes drm_framebuffer_init, so it captures every
+// framebuffer any client creates - including hardware cursor planes, which are
+// 256x256 on Intel. Ignore anything too small to be a display.
+#define MIN_FB_WIDTH  640
+#define MIN_FB_HEIGHT 480
+
 #define pixelDensity(w, h, s) sqrt(w*w + h*h) / s
 #define minSafeArea(vd, pd) vd*vd*pd*pd*0.1745*0.1309*0.25
 
@@ -126,6 +132,7 @@ FramebufferInfo readFramebufferInfo() {
 
     auto commit = [&]() {
         if (!in_block || !has_pixels) return;
+        if (cur.width < MIN_FB_WIDTH || cur.height < MIN_FB_HEIGHT) return;
         if ((uint64_t)cur.width * cur.height <= (uint64_t)best.width * best.height) return;
         best = cur;
     };

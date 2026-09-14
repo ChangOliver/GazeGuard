@@ -27,7 +27,14 @@ MODULE_VERSION("2.1");
 #define PROC_NAME "drm_fb_pixels"
 #define PROC_RAW_NAME "drm_fb_raw"
 #define MAX_FB_CAPTURE 5
-#define MAX_CAPTURE_SIZE (3840 * 1080 * 4) 
+#define MAX_CAPTURE_SIZE (3840 * 1080 * 4)
+
+/* The kprobe on drm_framebuffer_init fires for every framebuffer any client
+ * creates - including hardware cursor planes (256x256 on Intel) and small
+ * client surfaces. Those used to evict the real display framebuffer from the
+ * ring the moment the mouse moved. Only track display-sized buffers. */
+#define MIN_CAPTURE_WIDTH  640
+#define MIN_CAPTURE_HEIGHT 480
 
 // Intel tiling definitions
 #define INTEL_TILE_X_WIDTH  512
@@ -309,7 +316,14 @@ static int capture_fb_pixels(struct drm_framebuffer *fb, struct drm_device *dev)
         pr_warn("Invalid framebuffer or missing GEM object\n");
         return -EINVAL;
     }
-    
+
+    /* Skip cursor planes and other small surfaces before taking the lock. */
+    if (fb->width < MIN_CAPTURE_WIDTH || fb->height < MIN_CAPTURE_HEIGHT) {
+        pr_debug("Skipping %ux%u framebuffer (below display threshold)\n",
+                 fb->width, fb->height);
+        return 0;
+    }
+
     mutex_lock(&capture_mutex);
     
     capture = &captured_fbs[current_index];
