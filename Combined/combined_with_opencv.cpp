@@ -20,8 +20,13 @@ using namespace cv;
 
 // Configuration constants
 #define NTHREADS 24
+// Overridable at build time so the proc parsing can be tested against fixtures.
+#ifndef PROC_FB_PATH
 #define PROC_FB_PATH "/proc/drm_fb_raw"
+#endif
+#ifndef PROC_FB_INFO
 #define PROC_FB_INFO "/proc/drm_fb_pixels"
+#endif
 #define TARGET_FPS 60
 #define FRAME_INTERVAL_MS (1000 / TARGET_FPS)
 
@@ -48,12 +53,14 @@ struct Frame {
         isDecCol = Mat_<bool>(resolution_h, resolution_w, false);
     }
 
-    Frame() {}
+    Frame() : harmfulLumCount(0), harmfulColCount(0) {}
 };
 
 struct ThreadData {
     int index;
     int countLum, countCol;
+    const Mat* frame;   // frame under analysis; owned by the detection thread
+    int rows, cols;     // geometry captured together with that frame
 };
 
 struct FramebufferInfo {
@@ -64,9 +71,13 @@ struct FramebufferInfo {
 };
 
 // Global variables
+// current_frame is written by the capture thread and read by the detection
+// thread; both must hold frame_mutex. Every publish rebinds it to a freshly
+// allocated Mat, so a reader's refcounted copy is never mutated underneath it.
 Mat current_frame;
+// f[] is owned exclusively by the detection thread. The capture thread must
+// never touch it: the worker threads hold raw row pointers into these Mats.
 Frame f[2];
-int resolution_h, resolution_w;
 bool HDR = false;
 vector<float> gammaLUT;
 atomic<bool> running(true);
@@ -94,29 +105,55 @@ void initializeGammaLUT() {
     }
 }
 
-// Read framebuffer information from proc
+// Read framebuffer information from proc.
+//
+// The proc file lists several captures (a ring buffer in the kernel module).
+// Parse each "Capture N:" block separately and return the largest one that
+// actually has pixel data, rather than whichever block happens to be printed
+// last - that used to latch onto the 256x256 cursor plane the moment the mouse
+// moved, which then resized the analysis buffers mid-flight.
 FramebufferInfo readFramebufferInfo() {
-    FramebufferInfo info = {0};
-    
+    FramebufferInfo best = {0};
+
     ifstream proc_file(PROC_FB_INFO);
     if (!proc_file.is_open()) {
         cerr << "Cannot open " << PROC_FB_INFO << endl;
-        return info;
+        return best;
     }
-    
+
+    FramebufferInfo cur = {0};
+    bool in_block = false, has_pixels = false;
+
+    auto commit = [&]() {
+        if (!in_block || !has_pixels) return;
+        if ((uint64_t)cur.width * cur.height <= (uint64_t)best.width * best.height) return;
+        best = cur;
+    };
+
     string line;
     while (getline(proc_file, line)) {
-        if (line.find("Dimensions:") != string::npos) {
-            sscanf(line.c_str(), "  Dimensions: %ux%u", &info.width, &info.height);
+        if (line.compare(0, 8, "Capture ") == 0) {
+            commit();
+            cur = FramebufferInfo{0};
+            in_block = true;
+            has_pixels = false;
+        } else if (line.find("Dimensions:") != string::npos) {
+            sscanf(line.c_str(), " Dimensions: %ux%u", &cur.width, &cur.height);
         } else if (line.find("Format:") != string::npos) {
-            sscanf(line.c_str(), "  Format: 0x%08x", &info.format);
+            sscanf(line.c_str(), " Format: 0x%08x", &cur.format);
         } else if (line.find("Pitch:") != string::npos) {
-            sscanf(line.c_str(), "  Pitch: %u", &info.pitch);
+            sscanf(line.c_str(), " Pitch: %u", &cur.pitch);
+        } else if (line.find("Pixel data:") != string::npos) {
+            // The module prints "AVAILABLE (LINEAR)" or "NOT AVAILABLE", and
+            // the latter contains the former as a substring.
+            has_pixels = line.find("NOT AVAILABLE") == string::npos &&
+                         line.find("AVAILABLE") != string::npos;
         }
     }
-    
-    info.valid = (info.width > 0 && info.height > 0);
-    return info;
+    commit();
+
+    best.valid = (best.width > 0 && best.height > 0);
+    return best;
 }
 
 // Convert BGR0 to BGR for OpenCV
@@ -143,6 +180,8 @@ Mat convertBGR0toBGR(const uint8_t* bgr0_data, int width, int height) {
 void framebufferCaptureThread() {
     cout << "Starting framebuffer capture thread..." << endl;
     
+    uint32_t last_w = 0, last_h = 0;
+
     while (running) {
         // Get framebuffer info
         FramebufferInfo info = readFramebufferInfo();
@@ -150,16 +189,13 @@ void framebufferCaptureThread() {
             this_thread::sleep_for(chrono::milliseconds(100));
             continue;
         }
-        
-        // Update resolution if changed
-        if (resolution_w != info.width || resolution_h != info.height) {
-            resolution_w = info.width;
-            resolution_h = info.height;
-            f[0] = Frame(resolution_h, resolution_w);
-            f[1] = Frame(resolution_h, resolution_w);
-            cout << "Updated resolution: " << resolution_w << "x" << resolution_h << endl;
+
+        if (info.width != last_w || info.height != last_h) {
+            last_w = info.width;
+            last_h = info.height;
+            cout << "Updated resolution: " << info.width << "x" << info.height << endl;
         }
-        
+
         // Read raw framebuffer data
         ifstream fb_file(PROC_FB_PATH, ios::binary);
         if (!fb_file.is_open()) {
@@ -167,50 +203,64 @@ void framebufferCaptureThread() {
             this_thread::sleep_for(chrono::milliseconds(100));
             continue;
         }
-        
-        // Calculate expected size (4 bytes per pixel for ARGB)
-        size_t expected_size = resolution_w * resolution_h * 4;
+
+        // The module detiles into a linear width*4 buffer, so the reported
+        // pitch does not apply here - expect exactly 4 bytes per pixel.
+        size_t expected_size = (size_t)info.width * info.height * 4;
         vector<uint8_t> fb_data(expected_size);
-        
+
         fb_file.read(reinterpret_cast<char*>(fb_data.data()), expected_size);
         size_t bytes_read = fb_file.gcount();
         fb_file.close();
-        
+
+        // /proc/drm_fb_raw serves whichever capture the module picked, which is
+        // not necessarily the one we sized against. A short read means they
+        // disagree, so drop the frame instead of analysing a partial buffer.
         if (bytes_read < expected_size) {
             cerr << "Incomplete framebuffer read: " << bytes_read << "/" << expected_size << endl;
             this_thread::sleep_for(chrono::milliseconds(FRAME_INTERVAL_MS));
             continue;
         }
-        
+
         // Convert to OpenCV format
-        Mat bgr_frame = convertBGR0toBGR(fb_data.data(), resolution_w, resolution_h);
-        
+        Mat bgr_frame = convertBGR0toBGR(fb_data.data(), info.width, info.height);
+
+        // Convert into a fresh Mat, then rebind under the lock. Converting
+        // straight into current_frame would write in place whenever the
+        // geometry matched, corrupting the copy the detection thread is reading.
+        Mat frame_f32;
+        bgr_frame.convertTo(frame_f32, CV_32FC3);
+
         {
             lock_guard<mutex> lock(frame_mutex);
-            bgr_frame.convertTo(current_frame, CV_32FC3);
+            current_frame = frame_f32;
         }
-        
+
         frame_ready.notify_one();
         this_thread::sleep_for(chrono::milliseconds(FRAME_INTERVAL_MS));
     }
+
+    // Wake the detection thread if it is parked on the condition variable.
+    frame_ready.notify_all();
 }
 
 // Calculate luminance and color of pixels (multi-threaded)
 void* calcLumColor(void* arg) {
     ThreadData* threadData = static_cast<ThreadData*>(arg);
-    int index = threadData->index;
-    int rowsPerThread = ceil(static_cast<double>(resolution_h) / NTHREADS);
-    int startRow = index * rowsPerThread;
-    int endRow = min(startRow + rowsPerThread, resolution_h);
+    const Mat& frame = *threadData->frame;
+    const int rows = threadData->rows, cols = threadData->cols;
+    int rowsPerThread = (rows + NTHREADS - 1) / NTHREADS;
+    int startRow = threadData->index * rowsPerThread;
+    int endRow = min(startRow + rowsPerThread, rows);
 
     for (int i = startRow; i < endRow; i++) {
-        Vec3f *pixelRow = current_frame.ptr<Vec3f>(i);
+        const Vec3f *pixelRow = frame.ptr<Vec3f>(i);
         auto *I_Row = f[1].I.ptr<float>(i);
         auto *Rr_Row = f[1].Rr.ptr<float>(i);
         auto *S_Row = f[1].S.ptr<Point2f>(i);
 
-        for (int j = 0; j < resolution_w; j++) {
-            Vec3f &pixel = pixelRow[j];
+        for (int j = 0; j < cols; j++) {
+            const Vec3f &pixel = pixelRow[j];
 
             // Inverse Gamma Correction
             float r = inverseGammaFast(pixel[2]); // Red channel
@@ -237,10 +287,10 @@ void* calcLumColor(void* arg) {
 // Check luminance and color thresholds (multi-threaded)
 void* checkLumColThresh(void* arg) {
     ThreadData* threadData = static_cast<ThreadData*>(arg);
-    int index = threadData->index;
-    int rowsPerThread = ceil(static_cast<double>(resolution_h) / NTHREADS);
-    int startRow = index * rowsPerThread;
-    int endRow = min(startRow + rowsPerThread, resolution_h);
+    const int rows = threadData->rows, cols = threadData->cols;
+    int rowsPerThread = (rows + NTHREADS - 1) / NTHREADS;
+    int startRow = threadData->index * rowsPerThread;
+    int endRow = min(startRow + rowsPerThread, rows);
 
     int countLum = 0, countCol = 0;
 
@@ -261,7 +311,7 @@ void* checkLumColThresh(void* arg) {
         auto *isDecLum2_Row = f[1].isDecLum.ptr<bool>(i);
         auto *isDecCol2_Row = f[1].isDecCol.ptr<bool>(i);
 
-        for (int j = 0; j < resolution_w; j++) {
+        for (int j = 0; j < cols; j++) {
             float dx = S1_Row[j].x - S2_Row[j].x;
             float dy = S1_Row[j].y - S2_Row[j].y;
 
@@ -324,36 +374,52 @@ void epilepsyDetectionThread() {
     pthread_t threads[NTHREADS];
     ThreadData threadData[NTHREADS];
     
-    auto last_frame_time = high_resolution_clock::now();
-    
+    Mat work;                    // private snapshot of the newest frame
+    int rows = 0, cols = 0;      // geometry f[] is currently allocated for
+
     while (running) {
-        unique_lock<mutex> lock(frame_mutex);
-        frame_ready.wait(lock, []{return !current_frame.empty() || !running;});
-        
-        if (!running) break;
-        if (current_frame.empty()) continue;
-        
-        // Check if we have valid resolution
-        if (resolution_w == 0 || resolution_h == 0) {
-            lock.unlock();
-            this_thread::sleep_for(chrono::milliseconds(10));
+        // Take a refcounted copy under the lock, then do all the analysis on
+        // that copy. The capture thread only ever rebinds current_frame to a
+        // fresh allocation, so this buffer stays valid and immutable for us.
+        {
+            unique_lock<mutex> lock(frame_mutex);
+            frame_ready.wait(lock, []{return !current_frame.empty() || !running;});
+
+            if (!running) break;
+            if (current_frame.empty()) continue;
+
+            work = current_frame;
+        }
+
+        // Geometry changed (or this is the first frame): resize the analysis
+        // buffers here, on the thread that owns them, while no workers are
+        // running. Comparing across a resize is meaningless, so drop history
+        // and wait for the next frame at the new geometry.
+        if (work.rows != rows || work.cols != cols) {
+            rows = work.rows;
+            cols = work.cols;
+            f[0] = Frame(rows, cols);
+            f[1] = Frame(rows, cols);
+            while (!oneSecFrames.empty()) oneSecFrames.pop();
+            freqLum = freqCol = 0;
+            hasFlash = hasRed = false;
+            cout << "Detection geometry now " << cols << "x" << rows << endl;
             continue;
         }
-        
+
         // Calculate minimum safe area
-        double pixelDensity = (screenSize == -1) ? 0 : pixelDensity(resolution_w, resolution_h, screenSize);
-        int minSafeArea = (viewingDistance == -1) ? 0.25 * resolution_h * resolution_w : minSafeArea(viewingDistance, pixelDensity);
-        
-        lock.unlock();
-        
+        double density = (screenSize == -1) ? 0 : pixelDensity(cols, rows, screenSize);
+        int minSafe = (viewingDistance == -1) ? (int)(0.25 * rows * cols)
+                                              : (int)minSafeArea(viewingDistance, density);
+
         // Multi-threaded luminance and color calculation
         for (int i = 0; i < NTHREADS; i++) {
-            threadData[i].index = i;
+            threadData[i] = ThreadData{i, 0, 0, &work, rows, cols};
             if (pthread_create(&threads[i], nullptr, &calcLumColor, &threadData[i]) != 0) {
                 perror("Failed to create calcLumColor thread");
             }
         }
-        
+
         for (int i = 0; i < NTHREADS; i++) {
             if (pthread_join(threads[i], nullptr) != 0) {
                 perror("Failed to join calcLumColor thread");
@@ -362,8 +428,7 @@ void epilepsyDetectionThread() {
 
         // Multi-threaded harmful luminance and color differences check
         for (int i = 0; i < NTHREADS; i++) {
-            threadData[i].index = i;
-            threadData[i].countLum = threadData[i].countCol = 0;
+            threadData[i] = ThreadData{i, 0, 0, &work, rows, cols};
             if (pthread_create(&threads[i], nullptr, &checkLumColThresh, &threadData[i]) != 0) {
                 perror("Failed to create checkLumColThresh thread");
             }
@@ -382,15 +447,15 @@ void epilepsyDetectionThread() {
         }
 
         // Check area threshold && Update total number of harmful flashes
-        if (f[1].harmfulLumCount > minSafeArea) freqLum++;
-        if (f[1].harmfulColCount > minSafeArea) freqCol++;
+        if (f[1].harmfulLumCount > minSafe) freqLum++;
+        if (f[1].harmfulColCount > minSafe) freqCol++;
 
         // Sliding window keeps only one-second worth of frames
         oneSecFrames.push(f[1]);
 
         if (oneSecFrames.size() > TARGET_FPS) {
-            if (oneSecFrames.front().harmfulLumCount > minSafeArea) freqLum--;
-            if (oneSecFrames.front().harmfulColCount > minSafeArea) freqCol--;
+            if (oneSecFrames.front().harmfulLumCount > minSafe) freqLum--;
+            if (oneSecFrames.front().harmfulColCount > minSafe) freqCol--;
             oneSecFrames.pop();
         }
 
@@ -415,7 +480,7 @@ void epilepsyDetectionThread() {
 
         // Shift frames by 1
         swap(f[0], f[1]);
-        f[1] = Frame(resolution_h, resolution_w);
+        f[1] = Frame(rows, cols);
     }
 }
 

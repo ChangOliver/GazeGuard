@@ -511,10 +511,14 @@ static ssize_t drm_fb_raw_read(struct file *file, char __user *buffer, size_t co
     
     mutex_lock(&capture_mutex);
     
-    // Find the most recent capture with pixel data
-    for (i = capture_count - 1; i >= 0; i--) {
-        if (captured_fbs[i].valid && captured_fbs[i].has_pixels) {
-            capture = &captured_fbs[i];
+    /* Find the most recent capture with pixel data. captured_fbs is a ring
+     * buffer and current_index is the next slot to be written, so the newest
+     * entry is at current_index - 1; walk backwards from there. Indexing
+     * 0..capture_count-1 instead would pin a fixed slot, not the newest. */
+    for (i = 1; i <= capture_count; i++) {
+        int idx = (current_index - i + MAX_FB_CAPTURE) % MAX_FB_CAPTURE;
+        if (captured_fbs[idx].valid && captured_fbs[idx].has_pixels) {
+            capture = &captured_fbs[idx];
             break;
         }
     }
