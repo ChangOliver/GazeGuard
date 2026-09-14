@@ -8,10 +8,11 @@
 // process, so the window is created once up front and appears immediately.
 //
 // The detector is not modified. This reads its stdout, passes every line
-// through to the terminal, and watches for its risk marker.
+// through to the terminal, and watches for its risk marker. Escape dismisses
+// the overlay; Ctrl-C quits.
 //
 //   <detector> | ./overlay_guard
-//   ./overlay_guard -- <detector> [args]        (Ctrl-C keeps monitoring)
+//   ./overlay_guard -- <detector> [args]        (detector gets a clean exit)
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -31,7 +32,6 @@
 #define DEFAULT_HOLD_MS     1000
 #define DEFAULT_COOLDOWN_MS 10000   /* snooze after a dismissal */
 #define DEFAULT_GRAY        128     /* 0-255, mid grey */
-#define DOUBLE_INT_MS       2000
 #define POLL_MS             50
 #define RAISE_EVERY_MS      500
 #define LINE_MAX_LEN        8192
@@ -306,10 +306,8 @@ static void usage(const char *me) {
         "\nPress Escape to dismiss the overlay; it works whichever window has"
         " focus.\nThe flashing stopping does not remove it. A dismissal"
         " snoozes it, so\npersistent flashing is covered again after the"
-        " cooldown. Ctrl-C in a focused\nterminal also dismisses; twice"
-        " within %d ms quits.\n",
-        me, me, DEFAULT_HOLD_MS, DEFAULT_COOLDOWN_MS, DEFAULT_GRAY,
-        DOUBLE_INT_MS);
+        " cooldown. Ctrl-C quits.\n",
+        me, me, DEFAULT_HOLD_MS, DEFAULT_COOLDOWN_MS, DEFAULT_GRAY);
 }
 
 int main(int argc, char **argv) {
@@ -330,8 +328,10 @@ int main(int argc, char **argv) {
 
     if (!dry_run && overlay_create() != 0) return 1;
 
-    /* blue_overlay.c cleans up and exits on SIGINT. Here Ctrl-C dismisses the
-     * overlay and monitoring continues, so the handler only raises a flag. */
+    /* Ctrl-C quits, as it does in blue_overlay.c. The handler only raises a
+     * flag so teardown happens in the main loop, where the key grab can be
+     * released and the detector stopped, rather than inside a signal
+     * handler. */
     struct sigaction sa;
     memset(&sa, 0, sizeof sa);
     sa.sa_handler = on_sigint;           /* no SA_RESTART: poll must see EINTR */
@@ -345,30 +345,20 @@ int main(int argc, char **argv) {
     }
 
     fprintf(stderr, "[guard] watching for: %s\n", marker);
-    fprintf(stderr, "[guard] stays up until Ctrl-C; dismissal snoozes %lds%s\n",
+    fprintf(stderr, "[guard] Esc dismisses; dismissal snoozes %lds%s\n",
             cooldown_ms / 1000, dry_run ? " (dry run)" : "");
 
     char buf[LINE_MAX_LEN];
     size_t used = 0;
-    long last_risk_ms = 0, last_sigint_ms = 0;
+    long last_risk_ms = 0;
     int in_episode = 0, eof = 0;
     int xfd = (!dry_run && display) ? ConnectionNumber(display) : -1;
 
     while (1) {
+        /* Escape dismisses the overlay; Ctrl-C quits. */
         if (got_sigint) {
-            got_sigint = 0;
-            long t = now_ms();
-            int is_double = (last_sigint_ms && t - last_sigint_ms < DOUBLE_INT_MS);
-            last_sigint_ms = t;
-            if (is_double || !overlay_mapped) {
-                fprintf(stderr, "\n[guard] quitting\n");
-                break;
-            }
-            overlay_hide("dismissed by Ctrl-C");
-            snooze_until_ms = t + cooldown_ms;
-            snooze_noted_ms = 0;
-            fprintf(stderr, "[guard] monitoring continues; snoozed for %lds"
-                            " (Ctrl-C again to quit)\n", cooldown_ms / 1000);
+            fprintf(stderr, "\n[guard] quitting\n");
+            break;
         }
 
         if (dismiss_requested) {
@@ -422,20 +412,10 @@ int main(int argc, char **argv) {
         }
 
         long t = now_ms();
-        int risk_now;
+        int risk_now = in_episode && (t - last_risk_ms) < hold_ms;
+        if (!risk_now && in_episode) in_episode = 0;
 
-        if (overlay_mapped) {
-            /* While the overlay is up the screen is a static field of our own
-             * making, so the detector reports no transitions. That silence
-             * says nothing about the content underneath, so the episode timer
-             * is frozen rather than allowed to expire. */
-            risk_now = 1;
-        } else {
-            risk_now = in_episode && (t - last_risk_ms) < hold_ms;
-            if (!risk_now && in_episode) in_episode = 0;
-        }
-
-        /* Show on risk and leave it up; only Ctrl-C takes it down. A dismissal
+        /* Show on risk and leave it up; only Escape takes it down. A dismissal
          * snoozes rather than disarms, so genuinely flashing content will be
          * covered again once the cooldown expires. */
         if (risk_now && t >= snooze_until_ms) {
