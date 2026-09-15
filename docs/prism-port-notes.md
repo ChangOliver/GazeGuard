@@ -248,15 +248,109 @@ usable first; real-timeness is intended as a separate contribution.
 
 To revisit:
 
-- change the module's trigger from `drm_framebuffer_init` to the page-flip
-  or vblank path, so captures track displayed frames rather than buffer
-  allocation
+- move the module's hook to the flip request, so captures track frames
+  actually being displayed rather than buffer allocation (see below for why
+  the flip request and not vblank)
 - replace the pull-based 8.3 MB `read()` with something push-based or
   mmap-backed, to remove the ~49 ms polling wait and the ~10 ms copy
 - quantify the aliasing false-negative rate in the 15-20 Hz band, ideally
   against synthetic content at known frequencies
 - re-measure everything above under the real flashing workload rather than
   a near-idle desktop
+
+### Detection versus prevention, and where to hook
+
+An earlier version of this section said to move the hook to "the page-flip
+or vblank path" for throughput reasons. That conflated two different goals
+and needs separating.
+
+Hooking **vblank or scanout** tells you what the viewer actually saw. It is
+the right instrument for auditing and measurement, and the wrong one for
+prevention, because by then the frame is going out.
+
+Hooking the **flip request** - `drm_mode_atomic_ioctl` under Wayland, or
+`drm_mode_page_flip_ioctl` under the X11 modesetting driver - is the last
+moment before display. The content is final, because a buffer cannot be
+flipped to while it is still being rendered into, and nothing is on screen
+yet. That is the hook prevention needs.
+
+Note this also means the *current* hook is not on the wrong side of the
+line. `drm_framebuffer_init` fires when the compositor wraps a buffer for
+scanout, which is before the flip is requested, which is before the vblank
+that displays it. The problem was never the position in the pipeline; it
+was the ~59 ms of interface overhead between capture and verdict. Capturing
+at framebuffer creation is arguably *too* early: it is racy against render
+completion, since nothing guarantees the buffer is finished at the moment
+the framebuffer object is created.
+
+### The latency budget
+
+One refresh period, 16.7 ms at 60 Hz. Of the measured ~90 ms:
+
+| Component | Cost | Inherent? |
+| --- | --- | --- |
+| snapshot waiting in the kernel ring for userspace to poll | ~49 ms | no, interface artifact |
+| `read()` copying 8.3 MB out of `/proc` | ~10 ms | no, removable via mmap |
+| pixel conversion | ~6 ms | reducible to ~3 ms in one fused pass |
+| waiting for the second frame of a transition | ~17-34 ms | **yes** |
+
+Only the last row is physics. The detection arithmetic is not the problem:
+the whole capture-plus-detect loop ran at ~53 Hz *including* 16.4 ms of
+capture, which leaves only a few milliseconds for the analysis itself.
+
+### kprobes cannot veto
+
+This is the part that makes prevention a large change rather than a hook
+swap. A kprobe pre-handler observes; it cannot cancel the call it is
+attached to. Returning non-zero does not abort an ioctl, and the handler
+runs with preemption disabled, so it cannot legally sleep or block either -
+which is exactly the bug in `framerate_freeze` (see below).
+
+So prevention cannot be built on kprobes. The realistic options:
+
+- intercept the ioctl properly, by replacing the handler or working inside
+  DRM, rather than observing it from the side
+- substitute the pending buffer's contents, or re-point the flip at a safe
+  buffer, instead of trying to block
+- **do it in the compositor instead of the kernel.** The compositor already
+  holds the final composited buffer before submitting the flip, and can
+  withhold or replace it. A Mutter plugin or a custom Wayland compositor
+  gets the interception point for free, without fighting DRM's design. This
+  is worth evaluating before committing to the kernel route.
+
+### A hard limit worth stating in the paper
+
+A transition is *defined* between adjacent frames; the Rocq specification
+says so. Deciding that frame N is harmful requires frame N-1, which has by
+then already been displayed.
+
+**The first harmful transition can never be prevented.** The second onward
+can, which is sufficient for the seven-transitions-per-second criterion,
+but "no harmful content reaches the eye" is unachievable by construction
+rather than by insufficient engineering. Better stated up front than found
+by a reviewer.
+
+### Is framerate_freeze still useful?
+
+Its *idea* is the right primitive: stalling the flip call leaves the
+previous frame on screen, which is a crude but real hold. Its
+*implementation* is not usable:
+
+- `handler_page_flip` calls `msleep(frame_delay_ms)` from a kprobe
+  pre-handler. Kprobe handlers run with preemption disabled and must not
+  sleep; this is scheduling while atomic, a kernel bug. `mdelay()` is not a
+  fix either, since it would busy-wait with preemption disabled for the
+  full delay and trip the watchdog.
+- it hooks `drm_mode_page_flip_ioctl` only. Under Wayland, Mutter uses
+  atomic commits and the kprobe never fires, which is what the "Freeze does
+  nothing" note in `VM_SETUP.md` records. That also means the illegal sleep
+  has probably never executed - the hook not matching has been masking the
+  bug. Under X11 with the modesetting driver the legacy path is in use, so
+  triggering a freeze there may well hang the machine.
+
+Treat it as a prototype that demonstrated the hold primitive, not as a
+foundation. If prevention moves to the compositor layer it becomes
+irrelevant entirely.
 
 ## Verification status
 
