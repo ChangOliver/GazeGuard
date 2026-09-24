@@ -24,6 +24,8 @@
 #include <time.h>
 #include <sys/types.h>
 #include <sys/wait.h>
+#include <sys/stat.h>
+#include <fcntl.h>
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 #include <X11/keysym.h>
@@ -32,6 +34,15 @@
 #define DEFAULT_HOLD_MS     1000
 #define DEFAULT_COOLDOWN_MS 10000   /* snooze after a dismissal */
 #define DEFAULT_GRAY        128     /* 0-255, mid grey */
+
+/* Throttle mitigation, via the flip_intercept module. */
+#define SYS_ARM             "/sys/kernel/flip_intercept/arm"
+#define SYS_DISARM          "/sys/kernel/flip_intercept/disarm"
+#define DEFAULT_THROTTLE_MS 200     /* >=167ms caps presentation at 6 fps */
+#define THROTTLE_WATCHDOG   3000    /* kept short on purpose; see below */
+#define THROTTLE_BEAT_MS    1000    /* refresh interval, well inside it */
+#define DEFAULT_MIN_ENGAGED 3000
+#define REEVAL_MS           500
 #define POLL_MS             50
 #define RAISE_EVERY_MS      500
 #define LINE_MAX_LEN        8192
@@ -40,17 +51,43 @@
 Display *display = NULL;
 Window overlay_window = 0;
 
+static int  dry_run = 0;
 static int  overlay_mapped = 0;
 static long last_raise_ms = 0;
-static int  dry_run = 0;
 static int  gray_level = DEFAULT_GRAY;
+
+enum mitigation { MIT_OVERLAY = 0, MIT_THROTTLE = 1, MIT_BOTH = 2 };
+static int  mitigation     = MIT_OVERLAY;
+static long throttle_ms    = DEFAULT_THROTTLE_MS;
+static long min_engaged_ms = DEFAULT_MIN_ENGAGED;
+static int  throttle_on    = 0;
+static long throttle_since = 0;
+static long throttle_beat  = 0;
+static long reeval_until   = 0;
+static int  throttle_warned = 0;
 static long cooldown_ms = DEFAULT_COOLDOWN_MS;
-static long snooze_until_ms = 0;
 static long snooze_noted_ms = 0;
 static int  dismiss_requested = 0;
 
 static volatile sig_atomic_t got_sigint = 0;
 static void on_sigint(int sig) { (void)sig; got_sigint = 1; }
+
+static int sysfs_write(const char *path, const char *val) {
+    int fd;
+    ssize_t n;
+
+    if (dry_run) {              /* exercise the state machine, touch nothing */
+        fprintf(stderr, "[guard] would write %s <- %.*s\n", path,
+                (int)strcspn(val, "\n"), val);
+        return 0;
+    }
+    fd = open(path, O_WRONLY | O_CLOEXEC);
+    if (fd < 0)
+        return -1;
+    n = write(fd, val, strlen(val));
+    close(fd);
+    return n < 0 ? -1 : 0;
+}
 
 static long now_ms(void) {
     struct timespec t;
@@ -238,6 +275,45 @@ static void overlay_service(void) {
     }
 }
 
+/* The kernel watchdog is deliberately short and refreshed from here, which
+ * makes it a dead-man's switch: if this process dies, is killed, or hangs,
+ * the throttle clears itself within THROTTLE_WATCHDOG ms. A long watchdog
+ * would instead leave the display throttled for its whole duration. */
+static void throttle_engage(void) {
+    char cmd[80];
+    long count = 3 * (THROTTLE_WATCHDOG / (throttle_ms > 0 ? throttle_ms : 1));
+
+    if (count < 10)
+        count = 10;
+    snprintf(cmd, sizeof cmd, "throttle %ld %ld %d\n",
+             count, throttle_ms, THROTTLE_WATCHDOG);
+
+    if (sysfs_write(SYS_ARM, cmd) < 0) {
+        if (!throttle_warned) {
+            throttle_warned = 1;
+            fprintf(stderr, "[guard] cannot write %s: %s\n",
+                    SYS_ARM, strerror(errno));
+            fprintf(stderr, "[guard] throttle needs root and the"
+                            " flip_intercept module loaded\n");
+        }
+        return;
+    }
+    if (!throttle_on) {
+        throttle_on = 1;
+        throttle_since = now_ms();
+        fprintf(stderr, "[guard] throttle engaged (%ldms/flip)\n", throttle_ms);
+    }
+    throttle_beat = now_ms();
+}
+
+static void throttle_release(const char *why) {
+    if (!throttle_on)
+        return;
+    throttle_on = 0;
+    sysfs_write(SYS_DISARM, "1\n");
+    fprintf(stderr, "[guard] throttle released (%s)\n", why);
+}
+
 /* --- detector child (spawn mode only) ----------------------------------- */
 
 static pid_t detector_pid = -1;
@@ -330,6 +406,11 @@ static void usage(const char *me) {
         " (default %d)\n"
         "  --gray N          fill level 0-255, 0 black and 255 white"
         " (default %d)\n"
+        "  --mitigation M    overlay | throttle | both (default overlay)\n"
+        "  --throttle-ms N   hold per flip; >=167 caps presentation at 6 fps"
+        " (default %d)\n"
+        "  --min-engaged-ms N  minimum throttle duration, bounds toggling"
+        " (default %d)\n"
         "  --marker STRING   detector line that means risk\n"
         "  --dry-run         log decisions without opening X or covering"
         " the screen\n"
@@ -338,7 +419,8 @@ static void usage(const char *me) {
         " focus.\nThe flashing stopping does not remove it. A dismissal"
         " snoozes it, so\npersistent flashing is covered again after the"
         " cooldown. Ctrl-C quits.\n",
-        me, me, DEFAULT_HOLD_MS, DEFAULT_COOLDOWN_MS, DEFAULT_GRAY);
+        me, me, DEFAULT_HOLD_MS, DEFAULT_COOLDOWN_MS, DEFAULT_GRAY,
+        DEFAULT_THROTTLE_MS, DEFAULT_MIN_ENGAGED);
 }
 
 int main(int argc, char **argv) {
@@ -351,13 +433,23 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--hold-ms") && i+1 < argc)     hold_ms = atol(argv[++i]);
         else if (!strcmp(argv[i], "--cooldown-ms") && i+1 < argc) cooldown_ms = atol(argv[++i]);
         else if (!strcmp(argv[i], "--gray") && i+1 < argc)        gray_level = atoi(argv[++i]);
+        else if (!strcmp(argv[i], "--throttle-ms") && i+1 < argc)  throttle_ms = atol(argv[++i]);
+        else if (!strcmp(argv[i], "--min-engaged-ms") && i+1 < argc) min_engaged_ms = atol(argv[++i]);
+        else if (!strcmp(argv[i], "--mitigation") && i+1 < argc) {
+            const char *m = argv[++i];
+            if (!strcmp(m, "overlay"))       mitigation = MIT_OVERLAY;
+            else if (!strcmp(m, "throttle")) mitigation = MIT_THROTTLE;
+            else if (!strcmp(m, "both"))     mitigation = MIT_BOTH;
+            else { fprintf(stderr, "[guard] --mitigation must be overlay|throttle|both\n"); return 2; }
+        }
         else if (!strcmp(argv[i], "--marker") && i+1 < argc)      marker = argv[++i];
         else if (!strcmp(argv[i], "--dry-run"))                   dry_run = 1;
         else if (!strcmp(argv[i], "-h") || !strcmp(argv[i], "--help")) { usage(argv[0]); return 0; }
         else { fprintf(stderr, "[guard] unknown option: %s\n", argv[i]); usage(argv[0]); return 2; }
     }
 
-    if (!dry_run && overlay_create() != 0) return 1;
+    if (!dry_run && mitigation != MIT_THROTTLE && overlay_create() != 0)
+        return 1;
 
     /* Ctrl-C quits, as it does in blue_overlay.c. The handler only raises a
      * flag so teardown happens in the main loop, where the key grab can be
@@ -382,6 +474,7 @@ int main(int argc, char **argv) {
     char buf[LINE_MAX_LEN];
     size_t used = 0;
     long last_risk_ms = 0;
+    long ov_snooze_until = 0, th_snooze_until = 0;
     int in_episode = 0, eof = 0;
     int xfd = (!dry_run && display) ? ConnectionNumber(display) : -1;
 
@@ -392,13 +485,29 @@ int main(int argc, char **argv) {
             break;
         }
 
+        /* Escape is progressive. With both layers active the first press
+         * clears the overlay so the screen is usable, leaving the throttle
+         * holding the content below the harmful rate; a second press gives up
+         * the throttle too. */
         if (dismiss_requested) {
+            long t = now_ms();
+
             dismiss_requested = 0;
             if (overlay_mapped) {
                 overlay_hide("dismissed by Escape");
-                snooze_until_ms = now_ms() + cooldown_ms;
+                ov_snooze_until = t + cooldown_ms;
                 snooze_noted_ms = 0;
-                fprintf(stderr, "[guard] monitoring continues; snoozed for"
+                if (throttle_on)
+                    fprintf(stderr, "[guard] overlay cleared; throttle still"
+                                    " holding the rate down (Esc again to"
+                                    " release it)\n");
+                else
+                    fprintf(stderr, "[guard] monitoring continues; snoozed for"
+                                    " %lds\n", cooldown_ms / 1000);
+            } else if (throttle_on) {
+                throttle_release("dismissed by Escape");
+                th_snooze_until = t + cooldown_ms;
+                fprintf(stderr, "[guard] throttle released; snoozed for"
                                 " %lds\n", cooldown_ms / 1000);
             }
         }
@@ -443,19 +552,53 @@ int main(int argc, char **argv) {
         }
 
         long t = now_ms();
-        int risk_now = in_episode && (t - last_risk_ms) < hold_ms;
-        if (!risk_now && in_episode) in_episode = 0;
+        int risk_now;
+
+        /* While throttled, presentation is capped below the detector's
+         * threshold, so risk reports stop whether or not the content is still
+         * harmful. Letting the episode timer expire on that silence would
+         * release the throttle, restore full rate, re-detect, and re-throttle
+         * - an oscillation that is itself a luminance pattern. So the timer
+         * only runs while the throttle is off. */
+        if (throttle_on) {
+            risk_now = 1;
+        } else {
+            risk_now = in_episode && (t - last_risk_ms) < hold_ms;
+            if (!risk_now && in_episode) in_episode = 0;
+        }
+
+        const int may_overlay  = risk_now && t >= ov_snooze_until;
+        const int may_throttle = risk_now && t >= th_snooze_until;
+
+        if (mitigation == MIT_THROTTLE || mitigation == MIT_BOTH) {
+            if (throttle_on) {
+                if (t - throttle_beat >= THROTTLE_BEAT_MS)
+                    throttle_engage();          /* refresh the watchdog */
+
+                /* Hold for a minimum before looking again. This bounds how
+                 * fast the throttle can toggle to roughly 0.3 Hz, far below
+                 * the 3-60 Hz band that matters. */
+                if (t - throttle_since >= min_engaged_ms) {
+                    throttle_release("minimum duration elapsed, re-evaluating");
+                    in_episode = 0;
+                    reeval_until = t + REEVAL_MS;
+                }
+            } else if (may_throttle && t >= reeval_until) {
+                throttle_engage();
+            }
+        }
 
         /* Show on risk and leave it up; only Escape takes it down. A dismissal
          * snoozes rather than disarms, so genuinely flashing content will be
          * covered again once the cooldown expires. */
-        if (risk_now && t >= snooze_until_ms) {
+        if ((mitigation == MIT_OVERLAY || mitigation == MIT_BOTH) && may_overlay) {
             overlay_show();
-        } else if (risk_now && t < snooze_until_ms) {
+        } else if (risk_now && t < ov_snooze_until && mitigation != MIT_THROTTLE) {
             if (t - snooze_noted_ms > 2000) {
                 snooze_noted_ms = t;
-                fprintf(stderr, "[guard] risk reported, snoozed for another"
-                                " %lds\n", (snooze_until_ms - t + 999) / 1000);
+                fprintf(stderr, "[guard] risk reported, overlay snoozed"
+                                " for another %lds\n",
+                        (ov_snooze_until - t + 999) / 1000);
             }
         }
 
@@ -479,6 +622,7 @@ int main(int argc, char **argv) {
     }
 
     overlay_hide("shutting down");
+    throttle_release("shutting down");
     detector_stop(in_fd);
     if (!dry_run) cleanup(0);
     return 0;
