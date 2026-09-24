@@ -152,7 +152,7 @@ Unload when done: `sudo rmmod drm_fb_pixel_extractor`.
 Requires the capture module loaded (it reads `/proc/drm_fb_raw`).
 
 ```bash
-g++ -O3 -std=c++17 Combined/combined_with_opencv.cpp -o epilepsy_monitor \
+g++ -O3 -std=c++17 Combined/combined_prism.cpp -o epilepsy_monitor \
     $(pkg-config --cflags --libs opencv4) -lpthread
 ./epilepsy_monitor          # add -HDR for HDR/Michelson mode
 ```
@@ -195,18 +195,25 @@ gcc blue_overlay.c -o blue_overlay -lX11
 ./blue_overlay              # Ctrl-C to remove. Must run inside the XFCE session.
 ```
 
-**Screen freeze (kernel module)** — hooks page flips and freezes the screen:
+**Frame-rate throttle (kernel module)** — delays each page flip so the
+presentation rate falls below the harmful threshold:
 ```bash
 cd framerate_freeze
 make
-sudo insmod simple_freeze.ko
-echo 1 | sudo tee /sys/kernel/simple_freeze/freeze     # trigger a freeze
-cat /sys/kernel/simple_freeze/status
-sudo rmmod simple_freeze
+sudo insmod flip_intercept.ko owner_uid=$(id -u)   # lets your user arm it
+echo "throttle 45 200 3000" > /sys/kernel/flip_intercept/arm
+cat /sys/kernel/flip_intercept/status
+echo 1 > /sys/kernel/flip_intercept/disarm
+sudo rmmod flip_intercept
 ```
-> Best-effort: it only fires if the compositor uses the legacy
-> `drm_mode_page_flip_ioctl` path. X11/XFCE’s modesetting driver typically does;
-> Wayland/atomic compositors may not.
+> `throttle <count> <ms per flip> <watchdog ms>`. A hold of >=167 ms caps
+> presentation at 6 fps, which caps any content at 3 flashes/sec. The watchdog
+> disarms unconditionally, so it is refreshed by whoever armed it - if that
+> process dies, the throttle clears itself.
+>
+> It only fires if the compositor uses the legacy `drm_mode_page_flip_ioctl`
+> path. X11's modesetting driver does; Wayland/atomic compositors may not.
+> See `docs/flip-interception-scope.md` for why refusing flips does not work.
 
 ---
 

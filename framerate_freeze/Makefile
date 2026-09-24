@@ -1,4 +1,5 @@
-obj-m += simple_freeze.o
+
+obj-m += flip_intercept.o
 
 KDIR := /lib/modules/$(shell uname -r)/build
 PWD := $(shell pwd)

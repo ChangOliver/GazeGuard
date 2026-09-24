@@ -39,7 +39,7 @@ extract:
 info:
 	@echo "Kernel build directory: $(KDIR)"
 	@echo "Module directory: $(PWD)"
-	@echo "Source file: kernel_backup.c"
+	@echo "Source file: kernel.c"
 	@echo "Module object: drm_fb_pixel_extractor.ko"
 	@echo "Features: Intel X/Y-tiling detiling support"
 
