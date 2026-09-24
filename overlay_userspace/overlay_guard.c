@@ -265,14 +265,45 @@ static int detector_spawn(char **argv, int *out_fd) {
     return 0;
 }
 
-static void detector_stop(void) {
+/* Stop the detector and keep relaying its output until it closes the pipe.
+ * The detector prints its sampling-integrity summary during shutdown; if the
+ * relay stops first, that output goes into a pipe nobody reads and is lost
+ * when this process exits. */
+static void detector_stop(int out_fd) {
     if (detector_pid < 0) return;
+
     if (detector_stdin_fd >= 0) {        /* the detector stops on Enter */
         ssize_t n = write(detector_stdin_fd, "\n", 1);
         (void)n;
+        close(detector_stdin_fd);        /* and on EOF, if the newline is missed */
+        detector_stdin_fd = -1;
     }
+
+    char buf[4096];
+    const long deadline = now_ms() + 3000;
+    int eof = 0;
+    while (!eof && now_ms() < deadline) {
+        struct pollfd pfd = { .fd = out_fd, .events = POLLIN, .revents = 0 };
+        int pr = poll(&pfd, 1, 100);
+        if (pr < 0) {
+            if (errno == EINTR) continue;
+            break;
+        }
+        if (pr > 0 && (pfd.revents & (POLLIN | POLLHUP))) {
+            ssize_t n = read(out_fd, buf, sizeof buf);
+            if (n > 0) {
+                fwrite(buf, 1, (size_t)n, stdout);
+                fflush(stdout);
+            } else if (n == 0) {
+                eof = 1;
+            } else if (errno != EINTR && errno != EAGAIN) {
+                break;
+            }
+        }
+    }
+
     int status;
-    for (int i = 0; i < 200; i++) {
+    for (int i = 0; i < 100; i++) {
         if (waitpid(detector_pid, &status, WNOHANG) == detector_pid) {
             detector_pid = -1;
             return;
@@ -289,8 +320,8 @@ static void detector_stop(void) {
 static void usage(const char *me) {
     fprintf(stderr,
         "Usage:\n"
+        "  %s [options] -- <detector> [detector args]   (recommended)\n"
         "  <detector> | %s [options]\n"
-        "  %s [options] -- <detector> [detector args]\n"
         "\nOptions:\n"
         "  --hold-ms N       quiet period that counts as an episode ending,"
         " measured\n"
@@ -448,7 +479,7 @@ int main(int argc, char **argv) {
     }
 
     overlay_hide("shutting down");
-    detector_stop();
+    detector_stop(in_fd);
     if (!dry_run) cleanup(0);
     return 0;
 }

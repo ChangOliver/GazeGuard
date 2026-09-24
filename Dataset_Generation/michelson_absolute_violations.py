@@ -34,7 +34,7 @@ SHAPE_SIZES = {
 }
 
 # Output directory
-output_dir = '/home/carbon/Documents/WashU/flash_violation_videos'
+output_dir = '/home/cspl/Desktop/GazeGuard-master/Dataset_Generation/flash_vid'
 os.makedirs(output_dir, exist_ok=True)
 
 def gamma_expand_srgb(c):
