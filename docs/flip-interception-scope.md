@@ -218,6 +218,104 @@ letting some of it through.
   and so no copy fallback, which may make refusal effective. The compositor
   is the other candidate, at the cost of not being a kernel contribution.
 
+## Using it: the mitigation supervisor
+
+`overlay_userspace/overlay_guard` drives both mitigations. It reads the
+detector's stdout, passes every line through unchanged, and watches for the
+risk marker.
+
+    ./overlay_guard --mitigation overlay|throttle|both -- <detector> [args]
+
+### Modes
+
+| Mode | Effect |
+| --- | --- |
+| `overlay` (default) | full-screen grey cover; instant, blocks everything |
+| `throttle` | drives `flip_intercept`; content stays visible at ~4 fps |
+| `both` | overlay covers immediately, throttle holds the rate underneath |
+
+`overlay` is the default so behaviour is unchanged unless asked for.
+`throttle` never opens a display, so it needs no X connection at all - which
+also means it does not need `DISPLAY` or `XAUTHORITY` passed to it.
+
+### Dismissal is layered
+
+Escape is grabbed from the X server while the overlay is displayed, so it
+works whichever window has focus. A terminal Ctrl-C only arrives when the
+terminal itself has focus, which it will not when a video player is in
+front; that was a real failure, not a hypothetical one.
+
+With both layers active, Escape is progressive:
+
+1. first press clears the **overlay**. The throttle keeps holding the
+   presentation rate below the harmful threshold, so the screen is usable
+   and still safe - enough to close the offending content.
+2. second press releases the **throttle**.
+
+Each layer carries its own snooze, so dismissing one does not silence the
+other. Ctrl-C quits outright.
+
+### Dials
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `--throttle-ms` | 200 | hold per flip; >=167 caps presentation at 6 fps |
+| `--min-engaged-ms` | 3000 | minimum throttle duration; bounds toggling |
+| `--cooldown-ms` | 10000 | snooze after a dismissal |
+| `--gray` | 128 | overlay fill, 0-255 |
+| `--hold-ms` | 1000 | quiet period counting as an episode ending |
+
+### Why the module can be armed without root
+
+`flip_intercept` takes `owner_uid` at load, which chowns `arm` and `disarm`
+to that user. Loaded with `owner_uid=$(id -u)`, the supervisor runs
+unprivileged.
+
+The alternative is `sudo` plus passing `DISPLAY` and `XAUTHORITY` through,
+because sudo resets the environment. That would mean running an X client
+that grabs the keyboard as root, and would silently change `$HOME` to
+`/root`. Letting one user throttle their own display is the smaller risk,
+and the watchdog bounds it either way. The default remains root-only, so
+nothing becomes more permissive by accident; `insmod` already requires root,
+so only root can grant it.
+
+## The re-evaluation loop: measured, and healthy
+
+The re-evaluation window has a floor set by the detector's own criterion,
+and it has not been measured.
+
+When the throttle releases, the detector's one-second window is nearly
+empty: throttled frames produced almost no transitions. It then has
+`REEVAL_MS` (500 ms) at full rate to accumulate the **>6 transitions** its
+criterion requires. At ~34 fps that is about 17 frame pairs available, so it
+needs a transition on roughly 40% of them.
+
+If it cannot, the supervisor concludes the episode ended and **stops
+throttling while the content is still harmful** - a false negative created
+by the mitigation itself, and more serious than any comfort concern.
+
+**Measured: 22 engagements over one sustained episode.** The throttle kept
+re-engaging for as long as the content flashed; it never concluded the
+episode had ended prematurely. Re-detection inside the 500 ms window is
+reliable for this content.
+
+A consistency check on the cycle timing: 22 engagements at a minimum cycle
+of `min-engaged` plus `REEVAL_MS`, about 3.5 s, implies at least ~77 s of
+flashing, which matches the observed run. The loop is running at the
+designed period rather than thrashing.
+
+The caveat is that this is one measurement on one piece of content. Strong
+flashing produces a transition on most frame pairs, so 500 ms at full rate
+is ample. Borderline content - flashing just over the threshold - has less
+margin, and has not been tested. If the throttle is ever seen releasing
+permanently while content still flashes, this is the first thing to check.
+
+Related, and also unmeasured: the duty cycle. With the current defaults the
+viewer sees roughly 500 ms of full-rate content every ~3.5 s, about 14% of
+the time, because there is no way to tell whether content is still harmful
+without letting some of it through. Raising `--min-engaged-ms` lowers that
+at the cost of responding more slowly when the flashing genuinely stops.
+
 ## Removed after measurement
 
 The veto and hold-then-refuse paths, and the earlier `simple_freeze`
