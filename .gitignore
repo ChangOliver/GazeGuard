@@ -34,3 +34,20 @@ epilepsy_monitor
 .*.swp
 epilepsy_monitor_prism
 overlay_userspace/overlay_guard
+
+# flip_gate: detector binary
+flip_gate/gate_detector
+
+# Test build outputs (sources are generated from the real code at build time)
+flip_gate/test/pace_sim
+flip_gate/test/pace_sim.c
+flip_gate/test/equiv_ref
+flip_gate/test/equiv_gate
+flip_gate/test/gate_detector_nomain.cpp
+flip_gate/test/*.out
+flip_gate/test/*.cmp
+fb_extractor/test/detile_test
+fb_extractor/test/detile_test.c
+fb_extractor/test/latency_probe
+fb_extractor/test/gate_detector_nomain.cpp
+fb_extractor/test/*.csv
