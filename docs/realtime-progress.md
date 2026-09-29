@@ -321,6 +321,9 @@ and acts from the first transition.
    - What it would offer, hiding flashing entirely, is better served by a
      user-chosen larger spacing (see "User-adjustable settings" in
      `open-items.md`).
+   - Revisited as a *localized* overlay over only the flashing region, which
+     would let the rest of the screen run at full rate: "Localized overlay
+     over the flashing region" in `open-items.md`.
 
    A related finding from the scoping: **the detector's risk alert is not a
    reliable signal while the throttle is active.** A held flip pauses Xorg,

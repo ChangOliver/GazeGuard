@@ -93,12 +93,125 @@ module-owned buffer avoids that but displays our content and needs a DRM
 framebuffer created from kernel context. Neither addresses the deeper issue,
 which is decision latency rather than actuation.
 
+### Localized overlay over the flashing region
+
+**The author's idea, 2026-09-29.** Cover only the area that is flashing, not
+the whole screen.
+
+**Locating it needs no change to the proved code.** A pixel was counted as a
+transition this frame exactly when its direction state changed: before the
+shift, (isInc, isDec) in `f[1]` differs from `f[0]`. Diffing the two frames'
+state gives the pixels that flashed. Accumulated over the one-second window,
+that gives the flashing region, as bounding boxes or connected regions; the
+region may be several separate areas. Nothing inside `calcLumColor` or
+`checkLumColThresh` is touched.
+
+**The overlay and the throttle can coexist.** The earlier limitation was
+only that an overlay cannot appear *while* the gate holds a frame. It is an
+X window, so it reaches the screen through a page flip, and Xorg is paused
+inside the held one. It therefore appears a few frames late, with the
+throttle keeping those frames safe. The fullscreen overlay was dropped
+because it added no safety over the throttle and was less usable
+(`realtime-progress.md`).
+
+A **localized** overlay changes that trade:
+
+- Once the flashing area is covered, the composited frames have no
+  transitions there, so the throttle stops pausing the screen.
+- The rest of the screen then runs at full rate. Under the throttle alone,
+  every transition pauses the *whole* screen.
+- Safety is not given up. Frames showing the overlay still pass through the
+  gate, so a misplaced or late overlay is still caught by the throttle.
+
+Problems to work out:
+
+- **The region moves.** Scrolling, or a moved or resized window, means the
+  overlay must track it, and each move is a few frames late.
+- **Blindness under the overlay.** Once it is covered, the detector cannot
+  see whether the flashing has stopped. That is the same problem as the
+  mitigation's re-evaluation loop. The difference is that uncovering to
+  re-check is bounded by the throttle, not exposed at full rate.
+- **Area threshold.** The criterion counts total flashing area against
+  `minSafe`. A region that is partly covered may drop below it while still
+  flashing, which is acceptable because the uncovered remainder is then
+  under the threshold by definition. The accumulation window also needs
+  care.
+- **X11 only,** like `overlay_guard`. Wayland would need a compositor-side
+  mask.
+
 ### Wayland
 
 Mutter is the KMS client there, using atomic commits with no Present layer
 and therefore no copy fallback, so refusal might actually work. Untested.
 Note `overlay_guard` is X11-only (`XOpenDisplay`, `XGrabKey`), so a Wayland
 experiment is prevention-only.
+
+## Performance
+
+### Software savings in the gate detector: measured, deferred
+
+Logged 2026-09-29 for when the milliseconds matter. The gate currently holds
+each frame ~15 ms at full CPU speed. In `powersave`, about a quarter of
+frames take ~37 ms, because the CPU clock drops between frames.
+
+Benchmark: 1080p, frames paced at 60 Hz, `powersave`, worst-case content
+(every pixel changes). Every variant's per-frame counts were checked against
+the unmodified loop.
+
+| Change | Saves (p50) | Results | Touches the loop copied from `combined_prism.cpp`? |
+| --- | --- | --- | --- |
+| fuse `convertBGR0toBGR` + `convertTo` into one parallel pass | ~2-2.5 ms (4.4 to ~2 ms) | identical by construction | no (`gateLoop`) |
+| reuse the frame buffers instead of `f[1] = Frame(rows, cols)` (~40 MB allocated and zeroed per frame); reset only the two counters | ~1.5-2 ms | identical, 299 frames | yes |
+| persistent worker threads instead of 2 x `NTHREADS` `pthread_create` per frame | ~0 | identical | yes |
+| `NTHREADS` = core count (6) instead of 24 | ~0.5 ms | identical: row partitions, integer sums | `combined_prism.cpp`; listed as proof-carrying in `prism-port-notes.md` |
+| `-march=native` (AVX2), `-ffp-contract=off` | ~0 | identical | build flags only |
+
+Together, roughly 17 to 13 ms per frame (p50). The slow tail in `powersave`
+(p95 ~26-28 ms) stays in every variant: what remains, ~11 ms, is the
+per-pixel work in `calcLumColor` and `checkLumColThresh`, which scales with
+clock speed.
+
+If the buffer reuse is taken, `check_core_copy.sh` would verify only the
+proof-carrying event block verbatim, and `make -C flip_gate/test equiv`
+would carry the identical-behaviour guarantee for the rest.
+
+### Algorithmic optimization: skip unchanged pixels
+
+**The author's direction, 2026-09-29.** The implementation may differ from
+PRISM's code as long as it still corresponds to the proved property. The
+author will supply the proof to work from. This is the only lever on the
+~11 ms per-pixel core, and it does not depend on CPU speed.
+
+The argument to formalise: for a pixel whose input bytes are identical in
+frames N-1 and N, the core's result for that pixel is fixed without
+computing it.
+
+- `calcLumColor` is deterministic, so I, Rr and S equal the previous frame's.
+- In `checkLumColThresh`, |I1 - I2| = 0 < 0.1, so it is not a harmful
+  luminance change. The HDR branch gives 0 / (I1 + I2) = 0, or NaN when both
+  are 0, and both compare false.
+- dx = dy = 0 gives 0 > 0.04, false, so it is not a harmful red change.
+- So both branches take their "else": the direction state is copied from
+  N-1 and the count contribution is 0.
+
+An unchanged pixel therefore contributes nothing to the counts, and its
+state carries over, which is exactly what skipping it would do.
+
+Open questions:
+
+- **Granularity.** Pixels, rows, or tiles; X tiles are 128 x 8 pixels and
+  one page.
+- **Cost of finding changes.** Compare against the previous frame's bytes
+  (~1 ms for 8 MB), or use damage information. The legacy page flip carries
+  none; atomic commits can carry `FB_DAMAGE_CLIPS`.
+- **Carrying the state.** Skipped pixels' state must match what full
+  processing would have left. With double-buffered `Frame`s that means
+  copying from `f[0]`, or keeping state in place.
+- **It does not help the worst case.** A fullscreen flashing video changes
+  every pixel every frame. The gain is on partial updates (windowed video,
+  desktop use), so the budget for the worst case is unchanged.
+- **Other ideas in the same vein:** early exit once the area threshold is
+  crossed; checking directly on the X-tiled layout, skipping the copy.
 
 ## User-adjustable settings
 
