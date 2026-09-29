@@ -13,16 +13,20 @@
 #include <linux/highmem.h>
 #include <linux/pagemap.h>
 #include <linux/dma-buf.h>
+#include <linux/dma-resv.h>
+#include <linux/workqueue.h>
+#include <linux/atomic.h>
 #include <drm/drm_framebuffer.h>
 #include <drm/drm_gem.h>
 #include <drm/drm_device.h>
 #include <drm/drm_fourcc.h>
 #include <drm/drm_gem_shmem_helper.h>
+#include <drm/drm_cache.h>
 
 MODULE_LICENSE("GPL");
 MODULE_AUTHOR("DRM FB Content Extractor");
 MODULE_DESCRIPTION("Extract actual DRM framebuffer pixel content with detiling");
-MODULE_VERSION("2.1");
+MODULE_VERSION("2.2");
 
 #define PROC_NAME "drm_fb_pixels"
 #define PROC_RAW_NAME "drm_fb_raw"
@@ -64,6 +68,7 @@ struct fb_pixel_data {
     struct drm_device *dev;
     void *pixel_buffer;
     size_t buffer_size;
+    size_t alloc_size;          /* allocated size of pixel_buffer, kept across captures */
     uint32_t width, height;
     uint32_t format;
     uint32_t pitch;
@@ -73,6 +78,37 @@ struct fb_pixel_data {
     bool is_detiled;
     enum intel_tiling detected_tiling;
 };
+
+/* The kprobe handler runs with preemption disabled, so it must not sleep:
+ * no mutex, no vmalloc, no page-cache walks. It only snapshots what it needs
+ * from the framebuffer, takes a reference on the GEM object so the buffer
+ * outlives the framebuffer if need be, and queues the copy. The copy runs in
+ * process context on an ordered workqueue, where sleeping is legal, so it
+ * can also wait for rendering to finish.
+ *
+ * Doing the copy in the handler used to stall the thread creating the
+ * framebuffer (Xorg) for ~20-50 ms per frame, capping the display at ~30 Hz,
+ * and is the suspected cause of the freeze on rmmod
+ * (docs/fb-extractor-unload-freeze.md). */
+#define MAX_PENDING    4        /* captures queued at once; more are dropped */
+#define RENDER_WAIT_MS 50       /* bound on waiting for the GPU to finish */
+
+struct capture_request {
+    struct work_struct work;
+    atomic_t busy;
+    struct drm_gem_object *obj; /* referenced from queue to completion */
+    struct drm_device *dev;
+    struct drm_framebuffer *fb; /* identity only, for the proc listing; never dereferenced */
+    uint32_t width, height;
+    uint32_t format;
+    uint32_t pitch;
+    enum intel_tiling tiling;
+    uint64_t timestamp;         /* when the framebuffer was created */
+};
+
+static struct capture_request requests[MAX_PENDING];
+static struct workqueue_struct *capture_wq;
+static atomic_t dropped_captures = ATOMIC_INIT(0);
 
 static struct fb_pixel_data captured_fbs[MAX_FB_CAPTURE];
 static int capture_count = 0;
@@ -189,6 +225,44 @@ static int convert_tiled_to_linear(const uint8_t *src_buffer, uint8_t *dst_buffe
     return 0;
 }
 
+/* X-tiled: a tile is 512 bytes x 8 rows, exactly one page, tiles row-major
+ * with pitch / 512 per tile row. Each tile row is a linear 512-byte run, so
+ * detiling is one memcpy per tile row. Output is byte-identical to
+ * convert_tiled_to_linear() for X tiling, which does the same mapping a byte
+ * at a time and took ~18 ms per 1080p frame. */
+static int copy_x_tiled_pages(struct address_space *mapping, pgoff_t num_pages,
+                              uint8_t *dst, uint32_t width, uint32_t height,
+                              uint32_t pitch)
+{
+    const uint32_t row_bytes = width * 4, tiles_per_row = pitch / INTEL_TILE_X_WIDTH;
+    uint32_t ty, tx, r;
+
+    for (ty = 0; ty < DIV_ROUND_UP(height, INTEL_TILE_X_HEIGHT); ty++) {
+        for (tx = 0; tx < tiles_per_row && tx * INTEL_TILE_X_WIDTH < row_bytes; tx++) {
+            pgoff_t index = (pgoff_t)ty * tiles_per_row + tx;
+            uint32_t n = min_t(uint32_t, INTEL_TILE_X_WIDTH, row_bytes - tx * INTEL_TILE_X_WIDTH);
+            struct page *page;
+            uint8_t *src;
+
+            if (index >= num_pages)
+                return -ERANGE;
+            page = find_get_page(mapping, index);
+            if (!page)
+                return -ENODATA;
+            src = kmap_atomic(page);
+            /* The GPU writes scanout buffers without going through the CPU
+             * caches; drop any line cached by an earlier read of this buffer. */
+            drm_clflush_virt_range(src, PAGE_SIZE);
+            for (r = 0; r < INTEL_TILE_X_HEIGHT && ty * INTEL_TILE_X_HEIGHT + r < height; r++)
+                memcpy(dst + (size_t)(ty * INTEL_TILE_X_HEIGHT + r) * row_bytes + tx * INTEL_TILE_X_WIDTH,
+                       src + r * INTEL_TILE_X_WIDTH, n);
+            kunmap_atomic(src);
+            put_page(page);
+        }
+    }
+    return 0;
+}
+
 static int extract_gem_pixels(struct drm_gem_object *gem_obj, struct fb_pixel_data *capture)
 {
     int ret = 0;
@@ -201,6 +275,29 @@ static int extract_gem_pixels(struct drm_gem_object *gem_obj, struct fb_pixel_da
     }
 
     pr_info("Extracting pixels from GEM object: size=%zu\n", gem_obj->size);
+
+    // X-tiled SHMEM buffers: detile straight from the pages, no raw copy
+    if (capture->detected_tiling == INTEL_TILING_X &&
+        capture->pitch % INTEL_TILE_X_WIDTH == 0 &&
+        (size_t)capture->width * capture->height * 4 <= capture->buffer_size &&
+        gem_obj->filp && gem_obj->filp->f_mapping) {
+        pr_info("Trying SHMEM mapping method\n");
+        pr_info("Converting X-tiled buffer: %dx%d, pitch=%d, tile=%dx%d\n",
+                capture->width, capture->height, capture->pitch,
+                INTEL_TILE_X_WIDTH, INTEL_TILE_X_HEIGHT);
+        ret = copy_x_tiled_pages(gem_obj->filp->f_mapping,
+                                 (gem_obj->size + PAGE_SIZE - 1) >> PAGE_SHIFT,
+                                 (uint8_t *)capture->pixel_buffer,
+                                 capture->width, capture->height, capture->pitch);
+        if (ret == 0) {
+            pr_info("Copied %zu bytes via SHMEM method\n", capture->buffer_size);
+            capture->is_detiled = true;
+            pr_info("Successfully detiled framebuffer\n");
+            return 0;
+        }
+        pr_warn("Failed to detile framebuffer: %d\n", ret);
+        return ret;
+    }
 
     // Check if we need detiling
     if (capture->detected_tiling != INTEL_TILING_NONE) {
@@ -235,6 +332,7 @@ static int extract_gem_pixels(struct drm_gem_object *gem_obj, struct fb_pixel_da
                 void *kaddr = kmap_atomic(page);
                 if (kaddr) {
                     size_t to_copy = min_t(size_t, PAGE_SIZE, target_size - copied);
+                    drm_clflush_virt_range(kaddr, PAGE_SIZE);
                     memcpy((char*)target_buffer + copied, kaddr, to_copy);
                     copied += to_copy;
                     kunmap_atomic(kaddr);
@@ -305,47 +403,35 @@ static int extract_gem_pixels(struct drm_gem_object *gem_obj, struct fb_pixel_da
     return -ENODATA;
 }
 
-// Function to capture framebuffer pixel content
-static int capture_fb_pixels(struct drm_framebuffer *fb, struct drm_device *dev)
+// Capture framebuffer pixel content. Runs on the capture workqueue.
+static int capture_fb_pixels(struct capture_request *req)
 {
     struct fb_pixel_data *capture;
     int ret;
     size_t expected_size;
-    
-    if (!fb || !fb->obj[0]) {
-        pr_warn("Invalid framebuffer or missing GEM object\n");
-        return -EINVAL;
-    }
-
-    /* Skip cursor planes and other small surfaces before taking the lock. */
-    if (fb->width < MIN_CAPTURE_WIDTH || fb->height < MIN_CAPTURE_HEIGHT) {
-        pr_debug("Skipping %ux%u framebuffer (below display threshold)\n",
-                 fb->width, fb->height);
-        return 0;
-    }
+    void *buffer;
+    size_t alloc_size;
 
     mutex_lock(&capture_mutex);
     
     capture = &captured_fbs[current_index];
     
-    // Clean up previous capture
-    if (capture->pixel_buffer) {
-        vfree(capture->pixel_buffer);
-        capture->pixel_buffer = NULL;
-    }
+    // Keep the previous capture's buffer; reallocate only if it is too small
+    buffer = capture->pixel_buffer;
+    alloc_size = capture->alloc_size;
     
     memset(capture, 0, sizeof(*capture));
-    capture->fb = fb;
-    capture->dev = dev;
-    capture->width = fb->width;
-    capture->height = fb->height;
-    capture->format = fb->format->format;
-    capture->pitch = fb->pitches[0];
-    capture->timestamp = ktime_get_ns();
+    capture->fb = req->fb;
+    capture->dev = req->dev;
+    capture->width = req->width;
+    capture->height = req->height;
+    capture->format = req->format;
+    capture->pitch = req->pitch;
+    capture->timestamp = req->timestamp;
     capture->is_detiled = false;
     
-    // Detect Intel tiling
-    capture->detected_tiling = detect_intel_tiling(fb);
+    // Intel tiling, detected when the framebuffer was created
+    capture->detected_tiling = req->tiling;
     
     expected_size = capture->height * capture->width * 4; // 4 bytes per pixel for ARGB
     if (expected_size > MAX_CAPTURE_SIZE) {
@@ -356,7 +442,13 @@ static int capture_fb_pixels(struct drm_framebuffer *fb, struct drm_device *dev)
     capture->buffer_size = expected_size;
     
     // Allocate buffer for pixel data (linear format)
-    capture->pixel_buffer = vmalloc(capture->buffer_size);
+    if (!buffer || alloc_size < capture->buffer_size) {
+        vfree(buffer);
+        alloc_size = capture->buffer_size;
+        buffer = vmalloc(alloc_size);
+    }
+    capture->pixel_buffer = buffer;
+    capture->alloc_size = buffer ? alloc_size : 0;
     if (!capture->pixel_buffer) {
         pr_err("Failed to allocate pixel buffer (%zu bytes)\n", capture->buffer_size);
         mutex_unlock(&capture_mutex);
@@ -370,7 +462,7 @@ static int capture_fb_pixels(struct drm_framebuffer *fb, struct drm_device *dev)
             (capture->detected_tiling == INTEL_TILING_YF) ? "Yf-tiled" : "linear");
     
     // Extract pixel data from the primary GEM object
-    ret = extract_gem_pixels(fb->obj[0], capture);
+    ret = extract_gem_pixels(req->obj, capture);
     if (ret == 0) {
         capture->has_pixels = true;
         capture->valid = true;
@@ -399,6 +491,72 @@ static int capture_fb_pixels(struct drm_framebuffer *fb, struct drm_device *dev)
     return 0;
 }
 
+static void capture_work_fn(struct work_struct *work)
+{
+    struct capture_request *req = container_of(work, struct capture_request, work);
+    long left;
+
+    /* The framebuffer is created before the GPU is guaranteed to have
+     * finished drawing into it. Wait for its write fence, as the display
+     * does before scanning it out, so the capture holds the final frame. */
+    left = dma_resv_wait_timeout(req->obj->resv, false, false,
+                                 msecs_to_jiffies(RENDER_WAIT_MS));
+    if (left <= 0)
+        pr_warn_ratelimited("Rendering not finished after %d ms, capturing anyway\n",
+                            RENDER_WAIT_MS);
+
+    capture_fb_pixels(req);
+
+    drm_gem_object_put(req->obj);
+    req->obj = NULL;
+    atomic_set_release(&req->busy, 0);
+}
+
+// Snapshot the framebuffer and queue its capture. Called from the kprobe
+// handler, so nothing here may sleep.
+static void queue_fb_capture(struct drm_framebuffer *fb, struct drm_device *dev)
+{
+    struct capture_request *req = NULL;
+    int i;
+
+    if (!fb || !fb->obj[0] || !fb->format) {
+        pr_warn("Invalid framebuffer or missing GEM object\n");
+        return;
+    }
+
+    /* Skip cursor planes and other small surfaces. */
+    if (fb->width < MIN_CAPTURE_WIDTH || fb->height < MIN_CAPTURE_HEIGHT) {
+        pr_debug("Skipping %ux%u framebuffer (below display threshold)\n",
+                 fb->width, fb->height);
+        return;
+    }
+
+    for (i = 0; i < MAX_PENDING; i++) {
+        if (atomic_cmpxchg(&requests[i].busy, 0, 1) == 0) {
+            req = &requests[i];
+            break;
+        }
+    }
+    if (!req) {
+        atomic_inc(&dropped_captures);
+        pr_warn_ratelimited("Capture queue full, dropping framebuffer (%d dropped so far)\n",
+                            atomic_read(&dropped_captures));
+        return;
+    }
+
+    req->timestamp = ktime_get_ns();
+    req->fb = fb;
+    req->dev = dev;
+    req->width = fb->width;
+    req->height = fb->height;
+    req->format = fb->format->format;
+    req->pitch = fb->pitches[0];
+    req->tiling = detect_intel_tiling(fb);
+    req->obj = fb->obj[0];
+    drm_gem_object_get(req->obj);       /* kref_get: safe in atomic context */
+    queue_work(capture_wq, &req->work);
+}
+
 static int handler_drm_framebuffer_init(struct kprobe *p, struct pt_regs *regs)
 {
     struct drm_device *dev;
@@ -422,8 +580,8 @@ static int handler_drm_framebuffer_init(struct kprobe *p, struct pt_regs *regs)
     pr_info("Intercepted framebuffer init: %dx%d, format=0x%08x\n", 
             fb->width, fb->height, fb->format ? fb->format->format : 0);
 
-    // Capture the framebuffer content
-    capture_fb_pixels(fb, dev);
+    // Queue the capture; the copy itself happens on the workqueue
+    queue_fb_capture(fb, dev);
     
     return 0;
 }
@@ -582,6 +740,7 @@ static const struct proc_ops drm_fb_raw_ops = {
 static int __init drm_fb_extractor_init(void)
 {
     int ret;
+    int i;
 
     pr_info("DRM Framebuffer Pixel Extractor loading\n");
 
@@ -589,10 +748,22 @@ static int __init drm_fb_extractor_init(void)
     capture_count = 0;
     current_index = 0;
 
+    // Ordered, so captures land in the ring in creation order
+    capture_wq = alloc_ordered_workqueue("drm_fb_capture", 0);
+    if (!capture_wq) {
+        pr_err("Failed to create capture workqueue\n");
+        return -ENOMEM;
+    }
+    for (i = 0; i < MAX_PENDING; i++) {
+        INIT_WORK(&requests[i].work, capture_work_fn);
+        atomic_set(&requests[i].busy, 0);
+    }
+
     // Register kprobe
     ret = register_kprobe(&kp_drm_fb_init);
     if (ret < 0) {
         pr_err("Failed to register kprobe: %d\n", ret);
+        destroy_workqueue(capture_wq);
         return ret;
     }
 
@@ -601,6 +772,7 @@ static int __init drm_fb_extractor_init(void)
     if (!proc_entry) {
         pr_err("Failed to create proc entry %s\n", PROC_NAME);
         unregister_kprobe(&kp_drm_fb_init);
+        destroy_workqueue(capture_wq);
         return -ENOMEM;
     }
     
@@ -609,6 +781,7 @@ static int __init drm_fb_extractor_init(void)
         pr_err("Failed to create proc entry %s\n", PROC_RAW_NAME);
         proc_remove(proc_entry);
         unregister_kprobe(&kp_drm_fb_init);
+        destroy_workqueue(capture_wq);
         return -ENOMEM;
     }
 
@@ -634,8 +807,11 @@ static void __exit drm_fb_extractor_exit(void)
         proc_remove(proc_entry);
     }
 
-    // Unregister kprobe
+    // Unregister kprobe; once this returns no handler is running or can run
     unregister_kprobe(&kp_drm_fb_init);
+
+    // Let queued captures finish; each drops its GEM reference
+    destroy_workqueue(capture_wq);
 
     // Free allocated buffers
     mutex_lock(&capture_mutex);
@@ -643,6 +819,7 @@ static void __exit drm_fb_extractor_exit(void)
         if (captured_fbs[i].pixel_buffer) {
             vfree(captured_fbs[i].pixel_buffer);
             captured_fbs[i].pixel_buffer = NULL;
+            captured_fbs[i].alloc_size = 0;
         }
     }
     capture_count = 0;
