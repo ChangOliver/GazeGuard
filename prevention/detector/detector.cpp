@@ -8,7 +8,7 @@
 // the NTHREADS/pixelDensity/minSafeArea macros, and the event/window/
 // threshold block in evaluate()) is PRISM's CPU detector (PRISM/CPU_version/
 // main.cpp in the PRISM artifact), with only the deviations documented in
-// docs/prism-port-notes.md. check_prism_core.sh verifies that against PRISM's
+// check_prism_core.sh, which verifies that against PRISM's
 // own source, and inverseGammaLUT.bin against PRISM's table.
 //
 // Plumbing that differs from PRISM:

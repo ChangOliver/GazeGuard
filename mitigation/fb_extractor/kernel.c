@@ -88,8 +88,7 @@ struct fb_pixel_data {
  *
  * Doing the copy in the handler used to stall the thread creating the
  * framebuffer (Xorg) for ~20-50 ms per frame, capping the display at ~30 Hz,
- * and is the suspected cause of the freeze on rmmod
- * (docs/fb-extractor-unload-freeze.md). */
+ * and is the suspected cause of the freeze on rmmod. */
 #define MAX_PENDING    4        /* captures queued at once; more are dropped */
 #define RENDER_WAIT_MS 50       /* bound on waiting for the GPU to finish */
 

@@ -5,7 +5,7 @@ is kept as it was, so the two can be referenced separately.
 
 Every page flip is held until the detector has checked the frame it would
 put on screen, so the verdict exists **before** scanout instead of ~90 ms
-after it. Background and measurements are in `docs/realtime-progress.md`.
+after it.
 
 ## What happens to a flashing frame: `mode`
 
@@ -72,7 +72,7 @@ illustrative, not medical advice.
 - **Kernel settings apply on the next frame,** even while protection is
   running. The screen size, distance and high-luminance settings are read by
   `gate_detector` at startup, so changing them restarts it. That leaves the
-  gate off for well under a second; see `docs/open-items.md`.
+  gate off for well under a second.
 - **Screen size is detected** from the monitor's EDID (via `xrandr`), and
   rounded up past the EDID's 1 mm precision. Manual entry is offered only
   when a display does not report its size.
@@ -105,7 +105,7 @@ The prevention side is self-contained: it does not use anything under
 `mitigation/`. Its detector carries its own copy of PRISM's proof-carrying
 core and of the gamma table. `check_prism_core.sh` verifies both against
 PRISM's own source, fetched from the PRISM artifact, allowing only the
-deviations documented in `docs/prism-port-notes.md`. Run it after any change
+deviations listed in the script itself. Run it after any change
 to `detector.cpp`.
 
 ## Rules
@@ -116,7 +116,7 @@ to `detector.cpp`.
 - **`drm_fb_pixel_extractor` is not needed.** Unload it first
   (`sudo rmmod drm_fb_pixel_extractor`), so the measurements are the gate's
   alone. Since the fix in v2.2 it unloads cleanly; the version before it
-  froze the machine on `rmmod` (`docs/fb-extractor-unload-freeze.md`).
+  froze the machine on `rmmod`.
 - The gate is live **only while `gate_detector` runs**. Ending the detector
   (Enter, Ctrl-C, or it crashing) releases any held flip and turns the gate
   off at once.
@@ -128,8 +128,6 @@ to `detector.cpp`.
   detector first.
 
 ## Running it
-
-The short version, for everyday use, is `docs/running-the-gate.md`.
 
 For the first run, have a way into the machine from another computer (SSH).
 If the desktop stops responding, run `pkill gate_detector` from there.

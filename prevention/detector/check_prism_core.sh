@@ -1,6 +1,6 @@
 #!/bin/bash
 # Verify that this detector's proof-carrying core is PRISM's, up to the
-# deviations documented in docs/prism-port-notes.md, and that the inverse
+# deviations listed below, and that the inverse
 # gamma table is byte-identical to PRISM's.
 #
 # PRISM's source is fetched from its artifact into prism-src/ (git-ignored).
@@ -37,7 +37,7 @@ def norm(s):
     s = re.sub(r'//[^\n]*', '', s)
     return [ln.strip() for ln in s.split('\n') if ln.strip()]
 
-# The documented deviations (docs/prism-port-notes.md), applied to PRISM.
+# The documented deviations, applied to PRISM.
 DEVIATIONS = {
     'calcLumColor': [
         # 1. frame and resolution read from ThreadData, not file-scope globals

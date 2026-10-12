@@ -213,7 +213,6 @@ sudo rmmod flip_intercept
 >
 > It only fires if the compositor uses the legacy `drm_mode_page_flip_ioctl`
 > path. X11's modesetting driver does; Wayland/atomic compositors may not.
-> See `docs/flip-interception-scope.md` for why refusing flips does not work.
 
 ---
 

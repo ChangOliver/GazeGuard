@@ -14,7 +14,7 @@
 //   observe  every frame goes out as soon as it is checked (measurement only)
 // Either throttle keeps the displayed stream at or under 6 transitions in any
 // one second, the PRISM criterion, and the screen stays usable because a
-// hold is bounded. See docs/realtime-progress.md.
+// hold is bounded.
 //
 // Per flip, in the caller's (Xorg's) process context:
 //   1. look up the framebuffer being flipped to
