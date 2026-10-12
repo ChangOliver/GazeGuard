@@ -51,3 +51,6 @@ fb_extractor/test/detile_test.c
 fb_extractor/test/latency_probe
 fb_extractor/test/gate_detector_nomain.cpp
 fb_extractor/test/*.csv
+
+# Project notes are kept locally, not published
+docs/
