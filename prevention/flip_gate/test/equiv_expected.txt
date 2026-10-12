@@ -1,0 +1,2239 @@
+Detector geometry 1280x720, minSafeArea=76977 px
+FRAME 0 720p-noise lum=0 col=0 events=0
+FRAME 1 720p-noise lum=0 col=0 events=0
+FRAME 2 720p-noise lum=663830 col=78673 events=1
+FRAME 3 720p-noise lum=522564 col=78701 events=2
+FRAME 4 720p-noise lum=508765 col=78092 events=3
+FRAME 5 720p-noise lum=495687 col=77525 events=4
+FRAME 6 720p-noise lum=492850 col=76859 events=5
+FRAME 7 720p-noise lum=492345 col=76101 events=6
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 492158
+Harmful color count: 75423
+********************************
+FRAME 8 720p-noise lum=492158 col=75423 events=7
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 491417
+Harmful color count: 74512
+********************************
+FRAME 9 720p-noise lum=491417 col=74512 events=8
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 491281
+Harmful color count: 73205
+********************************
+FRAME 10 720p-noise lum=491281 col=73205 events=9
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 492119
+Harmful color count: 72662
+********************************
+FRAME 11 720p-noise lum=492119 col=72662 events=10
+Detector geometry 1920x1080, minSafeArea=173199 px
+FRAME 12 bw-30fps lum=0 col=0 events=10
+FRAME 13 bw-30fps lum=0 col=0 events=10
+FRAME 14 bw-30fps lum=2073600 col=0 events=11
+FRAME 15 bw-30fps lum=2073600 col=0 events=12
+FRAME 16 bw-30fps lum=2073600 col=0 events=13
+FRAME 17 bw-30fps lum=2073600 col=0 events=14
+FRAME 18 bw-30fps lum=2073600 col=0 events=15
+FRAME 19 bw-30fps lum=2073600 col=0 events=16
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 20 bw-30fps lum=2073600 col=0 events=17
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 21 bw-30fps lum=2073600 col=0 events=18
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 22 bw-30fps lum=2073600 col=0 events=19
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 23 bw-30fps lum=2073600 col=0 events=20
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 24 bw-30fps lum=2073600 col=0 events=21
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 25 bw-30fps lum=2073600 col=0 events=22
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 26 bw-30fps lum=2073600 col=0 events=23
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 27 bw-30fps lum=2073600 col=0 events=24
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 28 bw-30fps lum=2073600 col=0 events=25
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 29 bw-30fps lum=2073600 col=0 events=26
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 30 bw-30fps lum=2073600 col=0 events=27
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 31 bw-30fps lum=2073600 col=0 events=28
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 32 bw-30fps lum=2073600 col=0 events=29
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 33 bw-30fps lum=2073600 col=0 events=30
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 34 bw-30fps lum=2073600 col=0 events=31
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 35 bw-30fps lum=2073600 col=0 events=32
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 36 bw-30fps lum=2073600 col=0 events=33
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 37 bw-30fps lum=2073600 col=0 events=34
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 38 bw-30fps lum=2073600 col=0 events=35
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 39 bw-30fps lum=2073600 col=0 events=36
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 40 bw-30fps lum=2073600 col=0 events=37
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 41 bw-30fps lum=2073600 col=0 events=38
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 42 bw-30fps lum=2073600 col=0 events=39
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 43 bw-30fps lum=2073600 col=0 events=40
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 44 bw-30fps lum=2073600 col=0 events=41
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 45 bw-30fps lum=2073600 col=0 events=42
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 46 bw-30fps lum=2073600 col=0 events=43
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 47 bw-30fps lum=2073600 col=0 events=44
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 48 bw-30fps lum=2073600 col=0 events=45
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 49 bw-30fps lum=2073600 col=0 events=46
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 50 bw-30fps lum=2073600 col=0 events=47
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 51 bw-30fps lum=2073600 col=0 events=48
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 52 bw-30fps lum=2073600 col=0 events=49
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 53 bw-30fps lum=2073600 col=0 events=50
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 54 bw-30fps lum=2073600 col=0 events=51
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 55 bw-30fps lum=2073600 col=0 events=52
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 56 bw-30fps lum=2073600 col=0 events=53
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 57 bw-30fps lum=2073600 col=0 events=54
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 58 bw-30fps lum=2073600 col=0 events=55
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 59 bw-30fps lum=2073600 col=0 events=56
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 60 bw-30fps lum=2073600 col=0 events=57
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 61 bw-30fps lum=2073600 col=0 events=58
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 62 bw-30fps lum=2073600 col=0 events=59
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 63 bw-30fps lum=2073600 col=0 events=60
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 64 bw-30fps lum=2073600 col=0 events=61
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 65 bw-30fps lum=2073600 col=0 events=62
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 66 bw-30fps lum=2073600 col=0 events=63
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 67 bw-30fps lum=2073600 col=0 events=64
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 68 bw-30fps lum=2073600 col=0 events=65
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 69 bw-30fps lum=2073600 col=0 events=66
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 70 bw-30fps lum=2073600 col=0 events=67
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 71 bw-30fps lum=2073600 col=0 events=68
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 72 static lum=2073600 col=0 events=69
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 73 static lum=0 col=0 events=70
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 74 static lum=0 col=0 events=71
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 75 static lum=0 col=0 events=72
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 76 static lum=0 col=0 events=73
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 77 static lum=0 col=0 events=74
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 78 static lum=0 col=0 events=75
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 79 static lum=0 col=0 events=76
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 80 static lum=0 col=0 events=77
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 81 static lum=0 col=0 events=78
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 82 static lum=0 col=0 events=79
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 83 static lum=0 col=0 events=80
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 84 static lum=0 col=0 events=81
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 85 static lum=0 col=0 events=82
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 86 static lum=0 col=0 events=83
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 87 static lum=0 col=0 events=84
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 88 static lum=0 col=0 events=85
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 89 static lum=0 col=0 events=86
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 90 static lum=0 col=0 events=87
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 91 static lum=0 col=0 events=88
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 92 static lum=0 col=0 events=89
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 93 static lum=0 col=0 events=90
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 94 static lum=0 col=0 events=91
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 95 static lum=0 col=0 events=92
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 96 static lum=0 col=0 events=93
+FRAME 97 static lum=0 col=0 events=94
+FRAME 98 static lum=0 col=0 events=95
+FRAME 99 static lum=0 col=0 events=96
+FRAME 100 static lum=0 col=0 events=97
+FRAME 101 static lum=0 col=0 events=98
+FRAME 102 static lum=0 col=0 events=99
+FRAME 103 static lum=0 col=0 events=100
+FRAME 104 static lum=0 col=0 events=101
+FRAME 105 static lum=0 col=0 events=102
+FRAME 106 static lum=0 col=0 events=103
+FRAME 107 static lum=0 col=0 events=104
+FRAME 108 static lum=0 col=0 events=105
+FRAME 109 static lum=0 col=0 events=106
+FRAME 110 static lum=0 col=0 events=107
+FRAME 111 static lum=0 col=0 events=108
+FRAME 112 red-20fps lum=0 col=2073600 events=109
+FRAME 113 red-20fps lum=2073600 col=0 events=110
+FRAME 114 red-20fps lum=2073600 col=0 events=111
+FRAME 115 red-20fps lum=2073600 col=0 events=112
+FRAME 116 red-20fps lum=2073600 col=0 events=113
+FRAME 117 red-20fps lum=2073600 col=0 events=114
+FRAME 118 red-20fps lum=2073600 col=0 events=115
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 119 red-20fps lum=2073600 col=0 events=116
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 120 red-20fps lum=2073600 col=0 events=117
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 121 red-20fps lum=2073600 col=0 events=118
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 122 red-20fps lum=2073600 col=0 events=119
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 123 red-20fps lum=2073600 col=0 events=120
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 124 red-20fps lum=2073600 col=0 events=121
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 125 red-20fps lum=2073600 col=0 events=122
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 126 red-20fps lum=2073600 col=0 events=123
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 127 red-20fps lum=2073600 col=0 events=124
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 128 red-20fps lum=2073600 col=0 events=125
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 129 red-20fps lum=2073600 col=0 events=126
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 130 red-20fps lum=2073600 col=0 events=127
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 131 red-20fps lum=2073600 col=0 events=128
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 132 red-20fps lum=2073600 col=0 events=129
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 133 red-20fps lum=2073600 col=0 events=130
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 134 red-20fps lum=2073600 col=0 events=131
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 135 red-20fps lum=2073600 col=0 events=132
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 136 red-20fps lum=2073600 col=0 events=133
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 137 red-20fps lum=2073600 col=0 events=134
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 138 red-20fps lum=2073600 col=0 events=135
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 139 red-20fps lum=2073600 col=0 events=136
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 140 red-20fps lum=2073600 col=0 events=137
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 141 red-20fps lum=2073600 col=0 events=138
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 142 red-20fps lum=2073600 col=0 events=139
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 143 red-20fps lum=2073600 col=0 events=140
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 144 red-20fps lum=2073600 col=0 events=141
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 145 red-20fps lum=2073600 col=0 events=142
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 146 red-20fps lum=2073600 col=0 events=143
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 147 red-20fps lum=2073600 col=0 events=144
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 148 red-20fps lum=2073600 col=0 events=145
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 149 red-20fps lum=2073600 col=0 events=146
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 150 red-20fps lum=2073600 col=0 events=147
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 151 red-20fps lum=2073600 col=0 events=148
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 152 red-20fps lum=2073600 col=0 events=149
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 153 red-20fps lum=2073600 col=0 events=150
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 154 red-20fps lum=2073600 col=0 events=151
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 155 red-20fps lum=2073600 col=0 events=152
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 156 red-20fps lum=2073600 col=0 events=153
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 157 red-20fps lum=2073600 col=0 events=154
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 158 red-20fps lum=2073600 col=0 events=155
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 159 red-20fps lum=2073600 col=0 events=156
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 160 red-20fps lum=2073600 col=0 events=157
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 161 red-20fps lum=2073600 col=0 events=158
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 162 red-20fps lum=2073600 col=0 events=159
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 163 red-20fps lum=2073600 col=0 events=160
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 164 red-20fps lum=2073600 col=0 events=161
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 165 red-20fps lum=2073600 col=0 events=162
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 166 red-20fps lum=2073600 col=0 events=163
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 167 red-20fps lum=2073600 col=0 events=164
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 168 red-20fps lum=2073600 col=0 events=165
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 169 red-20fps lum=2073600 col=0 events=166
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 170 red-20fps lum=2073600 col=0 events=167
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 171 red-20fps lum=2073600 col=0 events=168
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 172 red-blue-20fps lum=2073600 col=2073600 events=169
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 173 red-blue-20fps lum=2073600 col=2073600 events=170
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 174 red-blue-20fps lum=2073600 col=2073600 events=171
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 175 red-blue-20fps lum=2073600 col=2073600 events=172
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 176 red-blue-20fps lum=2073600 col=2073600 events=173
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 177 red-blue-20fps lum=2073600 col=2073600 events=174
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 178 red-blue-20fps lum=2073600 col=2073600 events=175
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 179 red-blue-20fps lum=2073600 col=2073600 events=176
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 180 red-blue-20fps lum=2073600 col=2073600 events=177
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 181 red-blue-20fps lum=2073600 col=2073600 events=178
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 182 red-blue-20fps lum=2073600 col=2073600 events=179
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 183 red-blue-20fps lum=2073600 col=2073600 events=180
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 184 red-blue-20fps lum=2073600 col=2073600 events=181
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 185 red-blue-20fps lum=2073600 col=2073600 events=182
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 186 red-blue-20fps lum=2073600 col=2073600 events=183
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 187 red-blue-20fps lum=2073600 col=2073600 events=184
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 188 red-blue-20fps lum=2073600 col=2073600 events=185
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 189 red-blue-20fps lum=2073600 col=2073600 events=186
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 190 red-blue-20fps lum=2073600 col=2073600 events=187
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 191 red-blue-20fps lum=2073600 col=2073600 events=188
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 192 red-blue-20fps lum=2073600 col=2073600 events=189
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 193 red-blue-20fps lum=2073600 col=2073600 events=190
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 194 red-blue-20fps lum=2073600 col=2073600 events=191
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 195 red-blue-20fps lum=2073600 col=2073600 events=192
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 196 red-blue-20fps lum=2073600 col=2073600 events=193
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 197 red-blue-20fps lum=2073600 col=2073600 events=194
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 198 red-blue-20fps lum=2073600 col=2073600 events=195
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 199 red-blue-20fps lum=2073600 col=2073600 events=196
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 200 red-blue-20fps lum=2073600 col=2073600 events=197
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 201 red-blue-20fps lum=2073600 col=2073600 events=198
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 202 red-blue-20fps lum=2073600 col=2073600 events=199
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 203 red-blue-20fps lum=2073600 col=2073600 events=200
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 204 red-blue-20fps lum=2073600 col=2073600 events=201
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 205 red-blue-20fps lum=2073600 col=2073600 events=202
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 206 red-blue-20fps lum=2073600 col=2073600 events=203
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 207 red-blue-20fps lum=2073600 col=2073600 events=204
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 208 red-blue-20fps lum=2073600 col=2073600 events=205
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 209 red-blue-20fps lum=2073600 col=2073600 events=206
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 210 red-blue-20fps lum=2073600 col=2073600 events=207
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 211 red-blue-20fps lum=2073600 col=2073600 events=208
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 212 red-blue-20fps lum=2073600 col=2073600 events=209
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 213 red-blue-20fps lum=2073600 col=2073600 events=210
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 214 red-blue-20fps lum=2073600 col=2073600 events=211
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 215 red-blue-20fps lum=2073600 col=2073600 events=212
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 216 red-blue-20fps lum=2073600 col=2073600 events=213
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 217 red-blue-20fps lum=2073600 col=2073600 events=214
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 218 red-blue-20fps lum=2073600 col=2073600 events=215
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 219 red-blue-20fps lum=2073600 col=2073600 events=216
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 220 red-blue-20fps lum=2073600 col=2073600 events=217
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 221 red-blue-20fps lum=2073600 col=2073600 events=218
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 222 red-blue-20fps lum=2073600 col=2073600 events=219
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 223 red-blue-20fps lum=2073600 col=2073600 events=220
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 224 red-blue-20fps lum=2073600 col=2073600 events=221
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 225 red-blue-20fps lum=2073600 col=2073600 events=222
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 226 red-blue-20fps lum=2073600 col=2073600 events=223
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 227 red-blue-20fps lum=2073600 col=2073600 events=224
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 228 red-blue-20fps lum=2073600 col=2073600 events=225
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 229 red-blue-20fps lum=2073600 col=2073600 events=226
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 230 red-blue-20fps lum=2073600 col=2073600 events=227
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 231 red-blue-20fps lum=2073600 col=2073600 events=228
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 2073600
+********************************
+FRAME 232 bw-3hz lum=2073600 col=2073600 events=229
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 233 bw-3hz lum=0 col=0 events=230
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 234 bw-3hz lum=0 col=0 events=231
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 235 bw-3hz lum=0 col=0 events=232
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 236 bw-3hz lum=0 col=0 events=233
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 237 bw-3hz lum=0 col=0 events=234
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 238 bw-3hz lum=0 col=0 events=235
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 239 bw-3hz lum=0 col=0 events=236
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 240 bw-3hz lum=0 col=0 events=237
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 241 bw-3hz lum=0 col=0 events=238
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 242 bw-3hz lum=2073600 col=0 events=239
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 243 bw-3hz lum=0 col=0 events=240
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 244 bw-3hz lum=0 col=0 events=241
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 245 bw-3hz lum=0 col=0 events=242
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 246 bw-3hz lum=0 col=0 events=243
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 247 bw-3hz lum=0 col=0 events=244
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 248 bw-3hz lum=0 col=0 events=245
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 249 bw-3hz lum=0 col=0 events=246
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 250 bw-3hz lum=0 col=0 events=247
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 251 bw-3hz lum=0 col=0 events=248
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 252 bw-3hz lum=2073600 col=0 events=249
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 253 bw-3hz lum=0 col=0 events=250
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 254 bw-3hz lum=0 col=0 events=251
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 255 bw-3hz lum=0 col=0 events=252
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 256 bw-3hz lum=0 col=0 events=253
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 257 bw-3hz lum=0 col=0 events=254
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 258 bw-3hz lum=0 col=0 events=255
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 259 bw-3hz lum=0 col=0 events=256
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 260 bw-3hz lum=0 col=0 events=257
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 261 bw-3hz lum=0 col=0 events=258
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 262 bw-3hz lum=2073600 col=0 events=259
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 263 bw-3hz lum=0 col=0 events=260
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 264 bw-3hz lum=0 col=0 events=261
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 265 bw-3hz lum=0 col=0 events=262
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 266 bw-3hz lum=0 col=0 events=263
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 267 bw-3hz lum=0 col=0 events=264
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 268 bw-3hz lum=0 col=0 events=265
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 269 bw-3hz lum=0 col=0 events=266
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 270 bw-3hz lum=0 col=0 events=267
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 271 bw-3hz lum=0 col=0 events=268
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 272 bw-3hz lum=2073600 col=0 events=269
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 1
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 273 bw-3hz lum=0 col=0 events=270
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 274 bw-3hz lum=0 col=0 events=271
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 275 bw-3hz lum=0 col=0 events=272
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 276 bw-3hz lum=0 col=0 events=273
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 277 bw-3hz lum=0 col=0 events=274
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 278 bw-3hz lum=0 col=0 events=275
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 279 bw-3hz lum=0 col=0 events=276
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 280 bw-3hz lum=0 col=0 events=277
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 281 bw-3hz lum=0 col=0 events=278
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 2073600
+Harmful color count: 0
+********************************
+FRAME 282 bw-3hz lum=2073600 col=0 events=279
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 283 bw-3hz lum=0 col=0 events=280
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 284 bw-3hz lum=0 col=0 events=281
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 285 bw-3hz lum=0 col=0 events=282
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 286 bw-3hz lum=0 col=0 events=283
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 287 bw-3hz lum=0 col=0 events=284
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 0
+Harmful color count: 0
+********************************
+FRAME 288 bw-3hz lum=0 col=0 events=285
+FRAME 289 bw-3hz lum=0 col=0 events=286
+FRAME 290 bw-3hz lum=0 col=0 events=287
+FRAME 291 bw-3hz lum=0 col=0 events=288
+FRAME 292 bw-3hz lum=2073600 col=0 events=289
+FRAME 293 bw-3hz lum=0 col=0 events=290
+FRAME 294 bw-3hz lum=0 col=0 events=291
+FRAME 295 bw-3hz lum=0 col=0 events=292
+FRAME 296 bw-3hz lum=0 col=0 events=293
+FRAME 297 bw-3hz lum=0 col=0 events=294
+FRAME 298 bw-3hz lum=0 col=0 events=295
+FRAME 299 bw-3hz lum=0 col=0 events=296
+FRAME 300 bw-3hz lum=0 col=0 events=297
+FRAME 301 bw-3hz lum=0 col=0 events=298
+FRAME 302 bw-3hz lum=2073600 col=0 events=299
+FRAME 303 bw-3hz lum=0 col=0 events=300
+FRAME 304 bw-3hz lum=0 col=0 events=301
+FRAME 305 bw-3hz lum=0 col=0 events=302
+FRAME 306 bw-3hz lum=0 col=0 events=303
+FRAME 307 bw-3hz lum=0 col=0 events=304
+FRAME 308 bw-3hz lum=0 col=0 events=305
+FRAME 309 bw-3hz lum=0 col=0 events=306
+FRAME 310 bw-3hz lum=0 col=0 events=307
+FRAME 311 bw-3hz lum=0 col=0 events=308
+FRAME 312 bw-3hz lum=2073600 col=0 events=309
+FRAME 313 bw-3hz lum=0 col=0 events=310
+FRAME 314 bw-3hz lum=0 col=0 events=311
+FRAME 315 bw-3hz lum=0 col=0 events=312
+FRAME 316 bw-3hz lum=0 col=0 events=313
+FRAME 317 bw-3hz lum=0 col=0 events=314
+FRAME 318 bw-3hz lum=0 col=0 events=315
+FRAME 319 bw-3hz lum=0 col=0 events=316
+FRAME 320 bw-3hz lum=0 col=0 events=317
+FRAME 321 bw-3hz lum=0 col=0 events=318
+FRAME 322 area=minSafe lum=0 col=0 events=319
+FRAME 323 area=minSafe lum=173199 col=0 events=320
+FRAME 324 area=minSafe lum=173199 col=0 events=321
+FRAME 325 area=minSafe lum=173199 col=0 events=322
+FRAME 326 area=minSafe lum=173199 col=0 events=323
+FRAME 327 area=minSafe lum=173199 col=0 events=324
+FRAME 328 area=minSafe lum=173199 col=0 events=325
+FRAME 329 area=minSafe lum=173199 col=0 events=326
+FRAME 330 area=minSafe lum=173199 col=0 events=327
+FRAME 331 area=minSafe lum=173199 col=0 events=328
+FRAME 332 area=minSafe lum=173199 col=0 events=329
+FRAME 333 area=minSafe lum=173199 col=0 events=330
+FRAME 334 area=minSafe lum=173199 col=0 events=331
+FRAME 335 area=minSafe lum=173199 col=0 events=332
+FRAME 336 area=minSafe lum=173199 col=0 events=333
+FRAME 337 area=minSafe lum=173199 col=0 events=334
+FRAME 338 area=minSafe lum=173199 col=0 events=335
+FRAME 339 area=minSafe lum=173199 col=0 events=336
+FRAME 340 area=minSafe lum=173199 col=0 events=337
+FRAME 341 area=minSafe lum=173199 col=0 events=338
+FRAME 342 area=minSafe lum=173199 col=0 events=339
+FRAME 343 area=minSafe lum=173199 col=0 events=340
+FRAME 344 area=minSafe lum=173199 col=0 events=341
+FRAME 345 area=minSafe lum=173199 col=0 events=342
+FRAME 346 area=minSafe lum=173199 col=0 events=343
+FRAME 347 area=minSafe lum=173199 col=0 events=344
+FRAME 348 area=minSafe lum=173199 col=0 events=345
+FRAME 349 area=minSafe lum=173199 col=0 events=346
+FRAME 350 area=minSafe lum=173199 col=0 events=347
+FRAME 351 area=minSafe lum=173199 col=0 events=348
+FRAME 352 area=minSafe+1 lum=173199 col=0 events=349
+FRAME 353 area=minSafe+1 lum=173200 col=0 events=350
+FRAME 354 area=minSafe+1 lum=173200 col=0 events=351
+FRAME 355 area=minSafe+1 lum=173200 col=0 events=352
+FRAME 356 area=minSafe+1 lum=173200 col=0 events=353
+FRAME 357 area=minSafe+1 lum=173200 col=0 events=354
+FRAME 358 area=minSafe+1 lum=173200 col=0 events=355
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 173200
+Harmful color count: 0
+********************************
+FRAME 359 area=minSafe+1 lum=173200 col=0 events=356
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 173200
+Harmful color count: 0
+********************************
+FRAME 360 area=minSafe+1 lum=173200 col=0 events=357
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 173200
+Harmful color count: 0
+********************************
+FRAME 361 area=minSafe+1 lum=173200 col=0 events=358
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 173200
+Harmful color count: 0
+********************************
+FRAME 362 area=minSafe+1 lum=173200 col=0 events=359
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 173200
+Harmful color count: 0
+********************************
+FRAME 363 area=minSafe+1 lum=173200 col=0 events=360
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 173200
+Harmful color count: 0
+********************************
+FRAME 364 area=minSafe+1 lum=173200 col=0 events=361
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 173200
+Harmful color count: 0
+********************************
+FRAME 365 area=minSafe+1 lum=173200 col=0 events=362
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 173200
+Harmful color count: 0
+********************************
+FRAME 366 area=minSafe+1 lum=173200 col=0 events=363
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 173200
+Harmful color count: 0
+********************************
+FRAME 367 area=minSafe+1 lum=173200 col=0 events=364
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 173200
+Harmful color count: 0
+********************************
+FRAME 368 area=minSafe+1 lum=173200 col=0 events=365
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 173200
+Harmful color count: 0
+********************************
+FRAME 369 area=minSafe+1 lum=173200 col=0 events=366
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 173200
+Harmful color count: 0
+********************************
+FRAME 370 area=minSafe+1 lum=173200 col=0 events=367
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 173200
+Harmful color count: 0
+********************************
+FRAME 371 area=minSafe+1 lum=173200 col=0 events=368
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 173200
+Harmful color count: 0
+********************************
+FRAME 372 area=minSafe+1 lum=173200 col=0 events=369
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 173200
+Harmful color count: 0
+********************************
+FRAME 373 area=minSafe+1 lum=173200 col=0 events=370
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 173200
+Harmful color count: 0
+********************************
+FRAME 374 area=minSafe+1 lum=173200 col=0 events=371
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 173200
+Harmful color count: 0
+********************************
+FRAME 375 area=minSafe+1 lum=173200 col=0 events=372
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 173200
+Harmful color count: 0
+********************************
+FRAME 376 area=minSafe+1 lum=173200 col=0 events=373
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 173200
+Harmful color count: 0
+********************************
+FRAME 377 area=minSafe+1 lum=173200 col=0 events=374
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 173200
+Harmful color count: 0
+********************************
+FRAME 378 area=minSafe+1 lum=173200 col=0 events=375
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 173200
+Harmful color count: 0
+********************************
+FRAME 379 area=minSafe+1 lum=173200 col=0 events=376
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 173200
+Harmful color count: 0
+********************************
+FRAME 380 area=minSafe+1 lum=173200 col=0 events=377
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 173200
+Harmful color count: 0
+********************************
+FRAME 381 area=minSafe+1 lum=173200 col=0 events=378
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 1721279
+Harmful color count: 143715
+********************************
+FRAME 382 noise-jitter lum=1721279 col=143715 events=379
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 991938
+Harmful color count: 174565
+********************************
+FRAME 383 noise-jitter lum=991938 col=174565 events=380
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 1072237
+Harmful color count: 149830
+********************************
+FRAME 384 noise-jitter lum=1072237 col=149830 events=381
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 1112560
+Harmful color count: 147901
+********************************
+FRAME 385 noise-jitter lum=1112560 col=147901 events=382
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 1129538
+Harmful color count: 146469
+********************************
+FRAME 386 noise-jitter lum=1129538 col=146469 events=383
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 1136105
+Harmful color count: 146438
+********************************
+FRAME 387 noise-jitter lum=1136105 col=146438 events=384
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 1138139
+Harmful color count: 146364
+********************************
+FRAME 388 noise-jitter lum=1138139 col=146364 events=385
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 1138195
+Harmful color count: 145081
+********************************
+FRAME 389 noise-jitter lum=1138195 col=145081 events=386
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 1139016
+Harmful color count: 144952
+********************************
+FRAME 390 noise-jitter lum=1139016 col=144952 events=387
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 1139958
+Harmful color count: 144750
+********************************
+FRAME 391 noise-jitter lum=1139958 col=144750 events=388
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 1140047
+Harmful color count: 143613
+********************************
+FRAME 392 noise-jitter lum=1140047 col=143613 events=389
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 1139469
+Harmful color count: 142144
+********************************
+FRAME 393 noise-jitter lum=1139469 col=142144 events=390
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 1139679
+Harmful color count: 142066
+********************************
+FRAME 394 noise-jitter lum=1139679 col=142066 events=391
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 1140273
+Harmful color count: 141871
+********************************
+FRAME 395 noise-jitter lum=1140273 col=141871 events=392
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 1139347
+Harmful color count: 142122
+********************************
+FRAME 396 noise-jitter lum=1139347 col=142122 events=393
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 1139034
+Harmful color count: 141461
+********************************
+FRAME 397 noise-jitter lum=1139034 col=141461 events=394
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 1139317
+Harmful color count: 141246
+********************************
+FRAME 398 noise-jitter lum=1139317 col=141246 events=395
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 1140052
+Harmful color count: 140842
+********************************
+FRAME 399 noise-jitter lum=1140052 col=140842 events=396
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 1138660
+Harmful color count: 140855
+********************************
+FRAME 400 noise-jitter lum=1138660 col=140855 events=397
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 1140330
+Harmful color count: 139968
+********************************
+FRAME 401 noise-jitter lum=1140330 col=139968 events=398
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 1139094
+Harmful color count: 139697
+********************************
+FRAME 402 noise-jitter lum=1139094 col=139697 events=399
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 1139530
+Harmful color count: 139182
+********************************
+FRAME 403 noise-jitter lum=1139530 col=139182 events=400
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 1139297
+Harmful color count: 138900
+********************************
+FRAME 404 noise-jitter lum=1139297 col=138900 events=401
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 1138440
+Harmful color count: 139490
+********************************
+FRAME 405 noise-jitter lum=1138440 col=139490 events=402
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 1139719
+Harmful color count: 138918
+********************************
+FRAME 406 noise-jitter lum=1139719 col=138918 events=403
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 1139439
+Harmful color count: 139047
+********************************
+FRAME 407 noise-jitter lum=1139439 col=139047 events=404
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 1140120
+Harmful color count: 138804
+********************************
+FRAME 408 noise-jitter lum=1140120 col=138804 events=405
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 1140083
+Harmful color count: 137676
+********************************
+FRAME 409 noise-jitter lum=1140083 col=137676 events=406
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 1140211
+Harmful color count: 137343
+********************************
+FRAME 410 noise-jitter lum=1140211 col=137343 events=407
+*** EPILEPSY RISK DETECTED! ***
+Flash detected: 1
+Red pattern detected: 0
+Harmful luminance count: 1138376
+Harmful color count: 138077
+********************************
+FRAME 411 noise-jitter lum=1138376 col=138077 events=408
+latched: hasFlash=1 hasRed=1

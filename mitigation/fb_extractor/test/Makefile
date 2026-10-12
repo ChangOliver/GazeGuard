@@ -11,7 +11,7 @@
 CXX ?= g++
 CC  ?= gcc
 CV  := $(shell pkg-config --cflags --libs opencv4)
-LUT := ../../Combined/inverseGammaLUT.bin
+LUT := ../../detector/inverseGammaLUT.bin
 
 all: detile latency_probe
 
@@ -30,13 +30,13 @@ detile_test: detile_test.c
 detile: detile_test
 	./detile_test
 
-gate_detector_nomain.cpp: ../../flip_gate/gate_detector.cpp
-	sed 's/^int main(int argc, char\* argv\[\]) {/int gate_main(int argc, char* argv[]) {/' $< > $@
+detector_nomain.cpp: ../../detector/detector.cpp
+	sed 's/^int main(int argc, char\* argv\[\]) {/int prism_monitor_main(int argc, char* argv[]) {/' $< > $@
 
-latency_probe: latency_probe.cpp gate_detector_nomain.cpp
-	$(CXX) -O3 -std=c++17 -I../../flip_gate -DLUT_PATH='"$(LUT)"' $< -o $@ $(CV) -lpthread
+latency_probe: latency_probe.cpp detector_nomain.cpp
+	$(CXX) -O3 -std=c++17 -DLUT_PATH='"$(LUT)"' $< -o $@ $(CV) -lpthread
 
 clean:
-	rm -f detile_test detile_test.c latency_probe gate_detector_nomain.cpp
+	rm -f detile_test detile_test.c latency_probe detector_nomain.cpp
 
 .PHONY: all detile clean

@@ -1,6 +1,6 @@
 # flip_gate: check each frame before it is shown
 
-The prevention side of GazeGuard. `framerate_freeze/` is the mitigation and
+The prevention side of GazeGuard. `mitigation/framerate_freeze/` is the mitigation and
 is kept as it was, so the two can be referenced separately.
 
 Every page flip is held until the detector has checked the frame it would
@@ -27,10 +27,21 @@ The screen stays usable in both. During a hold the previous picture stays up
 and the pointer keeps moving, but the whole screen pauses, so clicks land
 when the frame goes out.
 
-A frame whose check failed or came back late is **counted as a
-transition**. A slow check can then cause a pause, but can never let a flash
-through. So is the first frame after the detector starts, which has nothing
-to be compared with.
+Any frame the detector could not judge against the frame shown before it is
+**counted as a transition**. A slow or missing check can then cause a pause,
+but can never let a flash through. That covers:
+
+- frames whose check failed or came back late
+- the first two frames after the detector starts, and after a resolution
+  change: it skips both while it sets up
+- the frame after an unverified frame, or after a failed flip: the detector's
+  reference picture may be the wrong one
+
+Those frames are also sent with `resync` set. The detector then skips the
+comparison and restarts every pixel's transition state, because PRISM's
+transitions are stateful and a missed frame can otherwise throw the state off
+for longer than one frame. `proofs/` proves this is enough. The module and
+`gate_detector` must be built together (module v0.4).
 
 Choose the mode at load time, or switch it while loaded:
 
@@ -39,20 +50,63 @@ sudo insmod flip_gate.ko owner_uid=$(id -u) mode=window
 echo spacing | sudo tee /sys/module/flip_gate/parameters/mode
 ```
 
+## Settings window
+
+```bash
+python3 prevention/flip_gate/gazeguard_settings.py
+```
+
+It turns protection on and off, and changes the settings below. Each setting
+shows, in plain language, what the current value does. Presets are
+illustrative, not medical advice.
+
+| Setting | Range | Stricter is |
+| --- | --- | --- |
+| how flashing is slowed (`mode`) | evenly (`spacing`) or in bursts (`window`) | - |
+| minimum time between flashes (`spacing_ms`) | 170-1000 ms | higher |
+| changes allowed per second (`window_n`) | 1-6 | lower |
+| viewing distance | 20-60 cm | closer |
+| high-luminance transitions (`-HDR`) | on / off | - |
+| longest wait for a check (`deadline_ms`) | 15-100 ms | not a safety setting: lower means more pauses, higher means more delay |
+
+- **Kernel settings apply on the next frame,** even while protection is
+  running. The screen size, distance and high-luminance settings are read by
+  `gate_detector` at startup, so changing them restarts it. That leaves the
+  gate off for well under a second; see `docs/open-items.md`.
+- **Screen size is detected** from the monitor's EDID (via `xrandr`), and
+  rounded up past the EDID's 1 mm precision. Manual entry is offered only
+  when a display does not report its size.
+- **Nothing offered can make detection less strict than the guideline.** The
+  luminance, red and area thresholds are not adjustable, because they are
+  PRISM's proved constants.
+- **The kernel refuses out-of-range values** (`-EINVAL`), whatever tool writes
+  them. It also refuses `observe` from anyone but root, since that mode turns
+  the throttle off.
+- The kernel settings live in `/sys/kernel/flip_gate/{mode,spacing_ms,window_n,deadline_ms}`,
+  owned by `owner_uid`, so the window needs no root. The detector settings
+  (screen size, distance, high-luminance transitions) are passed to
+  `gate_detector` when the window starts it. Settings are saved in
+  `~/.config/gazeguard/settings.json`, and the detector's output goes to
+  `~/.config/gazeguard/gate_detector.log`.
+
 ## Pieces
 
 | File | Role |
 | --- | --- |
 | `flip_gate.c` | kernel module: holds the flip, copies the frame, waits for the verdict |
 | `flip_gate_uapi.h` | frame and verdict structs shared with the detector |
-| `gate_detector.cpp` | runs the PRISM core on each held frame and replies |
-| `check_core_copy.sh` | verifies the copied detection loop still matches `combined_prism.cpp` |
+| `../detector/detector.cpp` | the prevention detector (builds `gate_detector`): runs the PRISM core on each held frame and replies |
+| `../detector/check_prism_core.sh` | verifies the detector's proof-carrying core and gamma table against PRISM's own source (`make -C ../detector check`) |
+| `gazeguard_settings.py` | the settings window (tkinter) |
 | `summarize.py` | turns `/proc/flip_gate_samples` into timing percentiles, and checks the six-per-second guarantee |
-| `test/` | `make -C test`: the throttle guarantee, simulated with the module's own code; and detection in `gate_detector` identical to `combined_prism.cpp` on 412 test frames. No root needed. |
+| `test/` | `make -C test`: the throttle guarantee, simulated with the module's own code; the detector's core checked against PRISM, and its per-frame output identical to a recorded reference on 412 test frames. No root needed. |
 
-`gate_detector` does not copy the proof-carrying core. It `#include`s
-`Combined/combined_prism.cpp`, so there is one copy of it. Only the per-frame
-loop body is copied; run `check_core_copy.sh` after any change to either file.
+The prevention side is self-contained: it does not use anything under
+`mitigation/`. Its detector carries its own copy of PRISM's proof-carrying
+core and of the gamma table. `check_prism_core.sh` verifies both against
+PRISM's own source, fetched from the PRISM artifact, allowing only the
+deviations documented in `docs/prism-port-notes.md`. Run it after any change
+to `detector.cpp`.
 
 ## Rules
 
@@ -75,6 +129,8 @@ loop body is copied; run `check_core_copy.sh` after any change to either file.
 
 ## Running it
 
+The short version, for everyday use, is `docs/running-the-gate.md`.
+
 For the first run, have a way into the machine from another computer (SSH).
 If the desktop stops responding, run `pkill gate_detector` from there.
 
@@ -82,11 +138,12 @@ If the desktop stops responding, run `pkill gate_detector` from there.
 sudo rmmod flip_intercept               # safe to unload
 sudo rmmod drm_fb_pixel_extractor       # if loaded; safe since v2.2
 
-cd ~/Desktop/GazeGuard-master/flip_gate
-make                                    # builds flip_gate.ko and gate_detector
+cd ~/Desktop/GazeGuard-master/prevention/flip_gate
+make                                    # builds flip_gate.ko and ../detector/gate_detector
 sudo insmod flip_gate.ko owner_uid=$(id -u)
 
-./gate_detector -size 24 -d 60          # terminal 1: the gate is now live
+../detector/gate_detector -size 27 -d 60 -lut ../detector/inverseGammaLUT.bin   # terminal 1: the gate is now live
+# (-lut is needed when running from this folder; from the repo root it is found automatically)
 # terminal 2: play a flashing video for ~20 s, then pause or close it and
 # check the screen is back to normal at once. Press Enter in terminal 1.
 

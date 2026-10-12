@@ -560,8 +560,8 @@ int main(int argc, char* argv[]) {
     const string lutCandidates[] = {
         hasOpt(args, "-lut") ? string(getOpt(args, "-lut")) : string(),
         "inverseGammaLUT.bin",
-        "Combined/inverseGammaLUT.bin",
-        "../Combined/inverseGammaLUT.bin",
+        "mitigation/detector/inverseGammaLUT.bin",
+        "../detector/inverseGammaLUT.bin",
         "../inverseGammaLUT.bin"
     };
     for (const auto& c : lutCandidates) {

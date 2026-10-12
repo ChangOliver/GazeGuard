@@ -1,10 +1,8 @@
 CMakeFiles/*
 CMakeCache.txt
 cmake_install.cmake
-epilepsy
-Dataset/*
 .idea/*
-Archive/*
+docs/*
 
 # Kernel module build artifacts
 *.o
@@ -19,38 +17,54 @@ Archive/*
 modules.order
 .tmp_versions/
 
-# Compiled binaries
-overlay_userspace/blue_overlay
-
-# Generated test videos (reproducible from Dataset_Generation/*.py)
-Dataset_Generation/flash_vid/
+# Generated test videos (reproducible from data_generator/*.py)
+data_generator/flash_vid/
 
 # Compiled detector binary (existing 'epilepsy' rule does not match this name)
-epilepsy_monitor
+mitigation/detector/epilepsy_monitor
 
 # Editor and backup junk
 *.bak
 *.swp
 .*.swp
 epilepsy_monitor_prism
-overlay_userspace/overlay_guard
+mitigation/overlay_userspace/overlay_guard
 
 # flip_gate: detector binary
-flip_gate/gate_detector
+prevention/detector/gate_detector
+prevention/detector/prism-src/
 
 # Test build outputs (sources are generated from the real code at build time)
-flip_gate/test/pace_sim
-flip_gate/test/pace_sim.c
-flip_gate/test/equiv_ref
-flip_gate/test/equiv_gate
-flip_gate/test/gate_detector_nomain.cpp
-flip_gate/test/*.out
-flip_gate/test/*.cmp
-fb_extractor/test/detile_test
-fb_extractor/test/detile_test.c
-fb_extractor/test/latency_probe
-fb_extractor/test/gate_detector_nomain.cpp
-fb_extractor/test/*.csv
+prevention/flip_gate/test/pace_sim
+prevention/flip_gate/test/pace_sim.c
+prevention/flip_gate/test/equiv_gate
+prevention/flip_gate/test/equiv_ref
+prevention/flip_gate/test/gate_detector_nomain.cpp
+prevention/flip_gate/test/*.out
+prevention/flip_gate/test/*.cmp
+mitigation/fb_extractor/test/detile_test
+mitigation/fb_extractor/test/detile_test.c
+mitigation/fb_extractor/test/latency_probe
+mitigation/fb_extractor/test/detector_nomain.cpp
+mitigation/fb_extractor/test/*.csv
+
+# Python bytecode
+__pycache__/
+
+# Proof build outputs; PRISM sources are copied in at build time
+proofs/prism/
+*.vo
+*.vok
+*.vos
+*.glob
+.*.aux
+.lia.cache
+.nra.cache
+proofs/.assumptions.v
+proofs/prism-src/
 
 # Project notes are kept locally, not published
 docs/
+
+# Proofs are kept local for now
+proofs/

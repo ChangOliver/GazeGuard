@@ -12,7 +12,7 @@ version matter a lot**. Read the next section before creating the VM.
 
 ## ⚠️ Read first: the kernel version is the #1 reproducibility trap
 
-The capture module (`fb_extractor/kernel.c`) uses the kernel API
+The capture module (`mitigation/fb_extractor/kernel.c`) uses the kernel API
 `struct dma_buf_map` / `dma_buf_map_is_null()`. These were **renamed to
 `struct iosys_map` / `iosys_map_is_null()` in Linux 5.18**, and the older
 `void *dma_buf_vmap()` form was used before 5.11. As a result, the module
@@ -152,7 +152,7 @@ Unload when done: `sudo rmmod drm_fb_pixel_extractor`.
 Requires the capture module loaded (it reads `/proc/drm_fb_raw`).
 
 ```bash
-g++ -O3 -std=c++17 Combined/combined_prism.cpp -o epilepsy_monitor \
+g++ -O3 -std=c++17 mitigation/detector/detector.cpp -o epilepsy_monitor \
     $(pkg-config --cflags --libs opencv4) -lpthread
 ./epilepsy_monitor          # add -HDR for HDR/Michelson mode
 ```

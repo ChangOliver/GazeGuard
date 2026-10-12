@@ -1,6 +1,6 @@
 # fb_extractor_vm — per-frame framebuffer capture for VMs (virtio-gpu)
 
-A drop-in replacement for `../fb_extractor` that works inside a VM using the
+A drop-in replacement for `../mitigation/fb_extractor` that works inside a VM using the
 **virtio-gpu** display, where the original module captures nothing useful.
 
 ## Why this exists
@@ -57,7 +57,7 @@ Key properties:
    corrupted it. Tiling is now decided solely by the framebuffer modifier.
 
 This is a **VM/virtio-gpu-oriented** variant. On bare metal, keep using
-`../fb_extractor` (which hooks `drm_framebuffer_init`, as described in the paper).
+`../mitigation/fb_extractor` (which hooks `drm_framebuffer_init`, as described in the paper).
 
 ## Build & load
 

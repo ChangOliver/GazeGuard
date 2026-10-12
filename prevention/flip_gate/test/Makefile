@@ -1,7 +1,8 @@
 # Userspace tests for flip_gate. None of them needs root or the module.
 #
 #   make pace    the throttle guarantee, simulated with the module's own code
-#   make equiv   gate_detector's detection == combined_prism.cpp's (~1 min)
+#   make equiv   the detector's core is PRISM's, and its per-frame output
+#                matches the recorded reference (equiv_expected.txt)
 #   make         both
 #
 # Both test the code as it is: the pieces under test are extracted from, or
@@ -10,7 +11,7 @@
 CXX ?= g++
 CC  ?= gcc
 CV  := $(shell pkg-config --cflags --libs opencv4)
-LUT := ../../Combined/inverseGammaLUT.bin
+LUT := ../../detector/inverseGammaLUT.bin
 
 all: pace equiv
 
@@ -21,6 +22,7 @@ pace_sim.c: pace_sim_shim.h pace_sim_main.c ../flip_gate.c
 	  grep '^static unsigned int spacing_ms = ' ../flip_gate.c; \
 	  sed -n '/^#define WINDOW_N /,/^#define MAX_PACE_MS/p' ../flip_gate.c; \
 	  echo 'static u64 tr_release[WINDOW_N]; static unsigned int tr_head, tr_count;'; \
+	  grep '^static unsigned int window_n = ' ../flip_gate.c; \
 	  sed -n '/^static u64 notrace earliest_release/,/^}/p' ../flip_gate.c; \
 	  cat pace_sim_main.c; } > $@
 
@@ -30,22 +32,19 @@ pace_sim: pace_sim.c
 pace: pace_sim
 	./pace_sim
 
-# --- detection equivalence -----------------------------------------------
-# gate_detector.cpp with its main() renamed, so a test can call evaluate().
-gate_detector_nomain.cpp: ../gate_detector.cpp
+# --- detection regression -------------------------------------------------
+# detector.cpp with its main() renamed, so a test can call evaluate().
+gate_detector_nomain.cpp: ../../detector/detector.cpp
 	sed 's/^int main(int argc, char\* argv\[\]) {/int gate_main(int argc, char* argv[]) {/' $< > $@
 
-equiv_ref: equiv_ref.cpp frames.h ../../Combined/combined_prism.cpp
-	$(CXX) -O3 -std=c++17 -DLUT_PATH='"$(LUT)"' $< -o $@ $(CV) -lpthread
-
 equiv_gate: equiv_gate.cpp frames.h gate_detector_nomain.cpp ../flip_gate_uapi.h
-	$(CXX) -O3 -std=c++17 -I.. -DLUT_PATH='"$(LUT)"' $< -o $@ $(CV) -lpthread
+	$(CXX) -O3 -std=c++17 -I../../detector -DLUT_PATH='"$(LUT)"' $< -o $@ $(CV) -lpthread
 
-equiv: equiv_ref equiv_gate
-	../check_core_copy.sh
+equiv: equiv_gate
+	$(MAKE) -C ../../detector check
 	./run_equiv.sh
 
 clean:
-	rm -f pace_sim pace_sim.c equiv_ref equiv_gate gate_detector_nomain.cpp *.out *.cmp
+	rm -f pace_sim pace_sim.c equiv_gate gate_detector_nomain.cpp *.out *.cmp
 
 .PHONY: all pace equiv clean

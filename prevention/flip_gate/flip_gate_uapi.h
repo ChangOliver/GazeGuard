@@ -23,6 +23,11 @@ struct fg_frame {
     __u32 width, height, stride;
     __u32 format;
     __u32 crtc_id;
+    __u32 resync;           /* 1: do not compare with the previous frame; start
+                             * the per-pixel transition state afresh (see
+                             * flip_gate.c, "Which frames the detector could
+                             * not have judged") */
+    __u32 reserved;
     __u64 t_enter_ns;       /* flip ioctl entered */
     __u64 t_render_ns;      /* render fences signalled */
     __u64 t_copied_ns;      /* pixels in the slot */

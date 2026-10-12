@@ -1,6 +1,6 @@
 // Deterministic test sequence shared by both harnesses. Each frame is BGR0
 // bytes plus a timestamp; both sides convert it with the same
-// convertBGR0toBGR + convertTo(CV_32FC3) as combined_prism.cpp's capture.
+// convertBGR0toBGR + convertTo(CV_32FC3) as the detector's frame conversion.
 #include <cstdint>
 #include <cmath>
 #include <vector>

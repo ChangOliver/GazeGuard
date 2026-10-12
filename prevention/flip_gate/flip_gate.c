@@ -1,7 +1,7 @@
 // Holds each page flip until the detector has checked the frame it would
 // show, so the verdict exists before scanout rather than ~90 ms after it.
 //
-// Prevention counterpart to framerate_freeze/flip_intercept, which is the
+// Prevention counterpart to mitigation/framerate_freeze/flip_intercept, which is the
 // mitigation and is left untouched. Both redirect drm_mode_page_flip_ioctl
 // with ftrace IPMODIFY, and only one IPMODIFY user per function is allowed,
 // so load one or the other, never both.
@@ -72,7 +72,7 @@
 MODULE_LICENSE("GPL");
 MODULE_AUTHOR("GazeGuard");
 MODULE_DESCRIPTION("Check each frame before its page flip completes");
-MODULE_VERSION("0.2");
+MODULE_VERSION("0.4");
 
 #define TARGET_SYMBOL   "drm_mode_page_flip_ioctl"
 #define MAX_DEADLINE_MS 100
@@ -125,10 +125,15 @@ MODULE_PARM_DESC(mode, "spacing (default), window, or observe");
  * release, and still > 1000 ms on screen after up to one refresh of display
  * delay on the first. */
 #define MIN_SPACING_MS  170
-#define MAX_SPACING_MS  250
+#define MAX_SPACING_MS  1000    /* larger is only stricter; capped below MAX_PACE_MS */
 static unsigned int spacing_ms = 200;
 module_param(spacing_ms, uint, 0644);
-MODULE_PARM_DESC(spacing_ms, "spacing mode: least gap between transition frames (170-250)");
+MODULE_PARM_DESC(spacing_ms, "spacing mode: least gap between transition frames (170-1000)");
+
+/* Floor for the verdict deadline when set through the user settings files.
+ * Lower only means more frames count as late, and so more pauses; it cannot
+ * weaken the throttle. */
+#define MIN_USER_DEADLINE_MS 15
 
 /* ---- passthrough: calling the original from inside the replacement ------
  * Same scheme as flip_intercept: the nested call re-enters our hook, and a
@@ -211,6 +216,9 @@ struct fg_sample {
     u64 seq;
     u64 t_enter, t_render, t_copied, t_verdict, t_paced, t_exit;
     u64 t_release;          /* when a counted transition was let go, else 0 */
+    u32 width, height;      /* of the framebuffer flipped to; 0 if unknown */
+    bool first;             /* among the frames counted after attach or a size change */
+    bool ref_broken;        /* the previous frame was unverified, or its flip failed */
     u32 outcome;
     u32 flags;
     u32 counted;            /* counted as a transition by the throttle */
@@ -229,6 +237,38 @@ static void notrace record(const struct fg_sample *s)
     n_samples_total++;
     spin_unlock(&sample_lock);
 }
+
+/* ---- counting: which frames the throttle must treat as transitions --- */
+
+static atomic_t count_next = ATOMIC_INIT(0);   /* frames still to count unconditionally */
+
+/* Which frames the detector could not have judged against the frame shown
+ * before them. A verdict for frame N compares N with the last frame the
+ * detector evaluated. That is the frame shown before N only if the detector
+ * evaluated it and it was really flipped to. So, besides frames it flags and
+ * frames without a verdict, count:
+ *   - the first two frames after the detector attaches: it skips both, the
+ *     first to set up its geometry and the second to seed its previous frame
+ *   - the first two frames after a size change, for the same reason
+ *   - the frame after one that was not verified (the detector may never have
+ *     seen it), or whose flip failed (it may never have been shown)
+ * Each of these could hide a real transition; counting them can only add
+ * pauses.
+ *
+ * Counting the frame itself is not enough. PRISM's transitions are
+ * stateful: a pixel's change counts only if it reverses that pixel's last
+ * direction. After a broken reference the detector's per-pixel state can
+ * disagree with PRISM's on the displayed stream, and stay that way. So the
+ * same frames are also sent with resync set. The detector then does not
+ * compare them, and restarts every pixel's state at "no direction yet". From
+ * there it counts every pixel's first change, a superset of what PRISM
+ * counts, and after any change both states hold that change's direction
+ * again. Proved in proofs/theories/GateSafety.v (Resync).
+ *
+ * Guarded by count_lock. */
+static DEFINE_SPINLOCK(count_lock);
+static u32 prev_w, prev_h;
+static bool prev_unjudged = true;
 
 /* ---- pixel copy --------------------------------------------------------- */
 
@@ -354,6 +394,19 @@ static void notrace do_gate(struct drm_device *dev, void *data,
     obj = fb->obj[0];
     w = fb->width;
     h = fb->height;
+    s->width = w;
+    s->height = h;
+
+    spin_lock(&count_lock);
+    if (w != prev_w || h != prev_h) {
+        if (atomic_read(&count_next) < 2)
+            atomic_set(&count_next, 2);
+        prev_w = w;
+        prev_h = h;
+    }
+    s->ref_broken = prev_unjudged;
+    s->first = atomic_dec_if_positive(&count_next) >= 0;
+    spin_unlock(&count_lock);
     pitch = fb->pitches[0];
     if (!obj || !obj->filp || !obj->resv || fb->offsets[0] ||
         (fb->format->format != DRM_FORMAT_XRGB8888 &&
@@ -415,6 +468,7 @@ static void notrace do_gate(struct drm_device *dev, void *data,
     fr.stride = w * 4;
     fr.format = fb->format->format;
     fr.crtc_id = req->crtc_id;
+    fr.resync = s->first || s->ref_broken;
     fr.t_enter_ns = s->t_enter;
     fr.t_render_ns = s->t_render;
     fr.t_copied_ns = s->t_copied;
@@ -478,8 +532,13 @@ out_put:
 
 static DEFINE_MUTEX(pace_mutex);
 static u64 tr_release[WINDOW_N];    /* ring: last WINDOW_N counted releases */
+
+/* Window mode: transitions allowed per window. Six is the PRISM criterion;
+ * fewer is stricter. */
+static unsigned int window_n = WINDOW_N;
+module_param(window_n, uint, 0644);
+MODULE_PARM_DESC(window_n, "window mode: transitions allowed per second (1-6)");
 static unsigned int tr_head, tr_count;
-static atomic_t count_next = ATOMIC_INIT(0);
 static atomic_t n_counted, n_paced, n_unverified, n_capped;
 static u64 max_pace_ns;
 
@@ -503,10 +562,21 @@ static u64 notrace earliest_release(int mode, u64 now)
         u64 gap = (u64)clamp_t(unsigned int, READ_ONCE(spacing_ms),
                                MIN_SPACING_MS, MAX_SPACING_MS) * NSEC_PER_MSEC;
         t = tr_release[(tr_head + WINDOW_N - 1) % WINDOW_N] + gap;
-    } else if (mode == FG_MODE_WINDOW && tr_count == WINDOW_N) {
-        /* Ring is full, so tr_head is the oldest of the last six. The new one
-         * may go only once that one is outside the (margined) window. */
-        t = tr_release[tr_head % WINDOW_N] + WINDOW_NS + WINDOW_MARGIN_NS + 1;
+        /* Backstop: never more than WINDOW_N per (margined) window either.
+         * In steady state the spacing already implies it, so this changes
+         * nothing - except right after a switch from window mode, when the
+         * last second may already hold a burst of six. */
+        if (tr_count == WINDOW_N)
+            t = max(t, tr_release[tr_head % WINDOW_N] + WINDOW_NS + WINDOW_MARGIN_NS + 1);
+    } else if (mode == FG_MODE_WINDOW) {
+        /* With n allowed per window, the new one may go only once the n-th
+         * most recent is outside the (margined) window. The ring keeps the
+         * last WINDOW_N, and (tr_head - n) is the n-th most recent. */
+        unsigned int n = clamp_t(unsigned int, READ_ONCE(window_n), 1, WINDOW_N);
+
+        if (tr_count >= n)
+            t = tr_release[(tr_head + WINDOW_N - n) % WINDOW_N] +
+                WINDOW_NS + WINDOW_MARGIN_NS + 1;
     }
     return max(t, now);
 }
@@ -514,13 +584,21 @@ static u64 notrace earliest_release(int mode, u64 now)
 static void notrace pace(struct fg_sample *s)
 {
     int mode = READ_ONCE(pace_mode);
-    bool first = atomic_xchg(&count_next, 0);
     bool transition = s->outcome == FG_OUT_OK && (s->flags & (FG_V_LUM | FG_V_COL));
     u64 start, release, cap, now;
 
-    if (mode == FG_MODE_OBSERVE || s->outcome == FG_OUT_DETACHED)
+    if (s->outcome == FG_OUT_DETACHED)
         return;
-    if (!transition && !first && !is_unverified(s->outcome))
+
+    /* first/ref_broken were decided in do_gate, before the frame was
+     * published; here the outcome is known, which decides the next frame. */
+    spin_lock(&count_lock);
+    prev_unjudged = s->outcome != FG_OUT_OK;
+    spin_unlock(&count_lock);
+
+    if (mode == FG_MODE_OBSERVE)
+        return;
+    if (!transition && !s->first && !s->ref_broken && !is_unverified(s->outcome))
         return;
     if (is_unverified(s->outcome))
         atomic_inc(&n_unverified);
@@ -582,6 +660,13 @@ static int notrace gate_override(struct drm_device *dev, void *data,
     } else {
         ret = ((flip_fn_t)target_addr)(dev, data, file_priv);
         pt_release(slot);
+    }
+    if (ret && s.outcome != FG_OUT_DETACHED) {
+        /* The flip did not happen, so this frame may never be shown: the
+         * detector's reference for the next one may be wrong. */
+        spin_lock(&count_lock);
+        prev_unjudged = true;
+        spin_unlock(&count_lock);
     }
     s.t_exit = ktime_get_ns();
     s.ret = ret;
@@ -651,7 +736,7 @@ static int fg_open(struct inode *inode, struct file *file)
     spin_unlock(&fg_lock);
     atomic_set(&misses_in_row, 0);
     atomic_set(&bypassed, 0);
-    atomic_set(&count_next, 1);         /* first frame has nothing to compare against */
+    atomic_set(&count_next, 2);         /* the detector judges neither of its first two frames */
     pr_info("flip_gate: detector attached, gate live, mode %s\n",
             mode_str[READ_ONCE(pace_mode)]);
     return 0;
@@ -819,6 +904,7 @@ static ssize_t status_show(struct kobject *kobj, struct kobj_attribute *attr, ch
                       "bypassed      %s\n"
                       "mode          %s\n"
                       "spacing_ms    %u\n"
+                      "window_n      %u\n"
                       "deadline_ms   %u\n"
                       "seen          %d\n"
                       "gated         %d\n"
@@ -841,6 +927,7 @@ static ssize_t status_show(struct kobject *kobj, struct kobj_attribute *attr, ch
                       atomic_read(&bypassed) ? "yes" : "no",
                       mode_str[READ_ONCE(pace_mode)],
                       clamp_t(unsigned int, READ_ONCE(spacing_ms), MIN_SPACING_MS, MAX_SPACING_MS),
+                      clamp_t(unsigned int, READ_ONCE(window_n), 1, WINDOW_N),
                       READ_ONCE(deadline_ms),
                       atomic_read(&n_seen), atomic_read(&n_gated),
                       atomic_read(&n_ok), atomic_read(&n_late),
@@ -854,6 +941,68 @@ static ssize_t status_show(struct kobject *kobj, struct kobj_attribute *attr, ch
 }
 
 static struct kobj_attribute status_attr = __ATTR(status, 0444, status_show, NULL);
+
+/* ---- user settings: /sys/kernel/flip_gate/{mode,spacing_ms,window_n,deadline_ms}
+ *
+ * Writable by owner_uid (see init) so the settings GUI runs without root.
+ * Every write is range-checked here, whatever tool made it: out-of-range
+ * values are refused with -EINVAL, never clamped silently. None of these
+ * settings can take the gate below PRISM's criterion. Observe mode, which
+ * turns the throttle off, can only be set by root. */
+static int parse_uint(const char *buf, unsigned int lo, unsigned int hi, unsigned int *out)
+{
+    unsigned int v;
+
+    if (kstrtouint(buf, 10, &v) || v < lo || v > hi)
+        return -EINVAL;
+    *out = v;
+    return 0;
+}
+
+static ssize_t mode_attr_show(struct kobject *k, struct kobj_attribute *a, char *buf)
+{
+    return sysfs_emit(buf, "%s\n", mode_str[READ_ONCE(pace_mode)]);
+}
+
+static ssize_t mode_attr_store(struct kobject *k, struct kobj_attribute *a,
+                               const char *buf, size_t count)
+{
+    if (sysfs_streq(buf, "spacing"))
+        WRITE_ONCE(pace_mode, FG_MODE_SPACING);
+    else if (sysfs_streq(buf, "window"))
+        WRITE_ONCE(pace_mode, FG_MODE_WINDOW);
+    else if (sysfs_streq(buf, "observe") && capable(CAP_SYS_ADMIN))
+        WRITE_ONCE(pace_mode, FG_MODE_OBSERVE);
+    else
+        return -EINVAL;
+    return count;
+}
+
+#define UINT_SETTING(name, lo, hi)                                                  \
+static ssize_t name##_attr_show(struct kobject *k, struct kobj_attribute *a, char *buf) \
+{                                                                                   \
+    return sysfs_emit(buf, "%u\n", READ_ONCE(name));                                \
+}                                                                                   \
+static ssize_t name##_attr_store(struct kobject *k, struct kobj_attribute *a,       \
+                                 const char *buf, size_t count)                     \
+{                                                                                   \
+    unsigned int v;                                                                 \
+    int err = parse_uint(buf, lo, hi, &v);                                          \
+    if (err)                                                                        \
+        return err;                                                                 \
+    WRITE_ONCE(name, v);                                                            \
+    return count;                                                                   \
+}                                                                                   \
+static struct kobj_attribute name##_attr = __ATTR(name, 0644, name##_attr_show, name##_attr_store);
+
+UINT_SETTING(spacing_ms, MIN_SPACING_MS, MAX_SPACING_MS)
+UINT_SETTING(window_n, 1, WINDOW_N)
+UINT_SETTING(deadline_ms, MIN_USER_DEADLINE_MS, MAX_DEADLINE_MS)
+static struct kobj_attribute mode_attr = __ATTR(mode, 0644, mode_attr_show, mode_attr_store);
+
+static struct attribute *setting_attrs[] = {
+    &mode_attr.attr, &spacing_ms_attr.attr, &window_n_attr.attr, &deadline_ms_attr.attr, NULL,
+};
 static struct kobject *fg_kobj;
 static struct proc_dir_entry *samples_entry;
 
@@ -895,6 +1044,21 @@ static int __init flip_gate_init(void)
     fg_kobj = kobject_create_and_add("flip_gate", kernel_kobj);
     if (!samples_entry || !fg_kobj || sysfs_create_file(fg_kobj, &status_attr.attr))
         pr_warn("flip_gate: some stats files could not be created\n");
+    if (fg_kobj) {
+        struct attribute **a;
+        kuid_t uid = make_kuid(&init_user_ns, owner_uid);
+        kgid_t gid = make_kgid(&init_user_ns, owner_uid);
+
+        for (a = setting_attrs; *a; a++) {
+            if (sysfs_create_file(fg_kobj, *a)) {
+                pr_warn("flip_gate: settings file %s not created\n", (*a)->name);
+                continue;
+            }
+            if (owner_uid && uid_valid(uid) && gid_valid(gid) &&
+                sysfs_file_change_owner(fg_kobj, (*a)->name, uid, gid))
+                pr_warn("flip_gate: could not give %s to uid %u\n", (*a)->name, owner_uid);
+        }
+    }
 
     pr_info("flip_gate: %s at %px, mode %s, deadline %u ms, gate off until a detector opens %s\n",
             TARGET_SYMBOL, (void *)target_addr, mode_str[READ_ONCE(pace_mode)],
@@ -928,6 +1092,10 @@ static void __exit flip_gate_exit(void)
     msleep(50);
 
     if (fg_kobj) {
+        struct attribute **a;
+
+        for (a = setting_attrs; *a; a++)
+            sysfs_remove_file(fg_kobj, *a);
         sysfs_remove_file(fg_kobj, &status_attr.attr);
         kobject_put(fg_kobj);
     }
