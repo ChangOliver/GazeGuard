@@ -66,5 +66,6 @@ proofs/prism-src/
 # Project notes are kept locally, not published
 docs/
 
-# Proofs are kept local for now
+# Proofs and evaluation scripts are kept local for now
 proofs/
+eval/
