@@ -31,11 +31,13 @@ LOG = os.path.expanduser("~/.config/gazeguard/gate_detector.log")
 
 # Ranges. The kernel enforces the same limits (flip_gate.c); these are only so
 # the sliders never offer a value the kernel would refuse.
-SPACING_MIN, SPACING_MAX = 170, 1000      # ms; 170 is the guideline floor
+SPACING_MIN, SPACING_MAX = 170, 1000      # ms; the kernel raises it to the
+                                          # guideline floor for the refresh rate
 WINDOW_MIN, WINDOW_MAX = 1, 6             # transitions per second; 6 is the guideline
 DEADLINE_MIN, DEADLINE_MAX = 15, 100      # ms
 DISTANCE_MIN, DISTANCE_MAX = 20, 60       # cm; 60 is the reference distance
-REFRESH_MS = 1000 / 60                    # display delay allowance, one refresh
+REFRESH_MAX_MS = 99                       # what the kernel assumes when the
+                                          # refresh rate cannot be read
 
 DEFAULTS = {"mode": "spacing", "spacing_ms": 200, "window_n": 6,
             "deadline_ms": 40, "distance_cm": 60, "high_luminance": False,
@@ -91,6 +93,17 @@ def read_status():
             return dict(line.split(None, 1) for line in f if line.strip())
     except OSError:
         return None
+
+
+def refresh_ms():
+    """One refresh period of the display, as the kernel read it on the latest
+    flip; the kernel's cautious assumption until then."""
+    st = read_status() if module_loaded() else None
+    try:
+        us = int(st["refresh_us"])
+    except (TypeError, KeyError, ValueError):
+        us = 0
+    return us / 1000 if us else REFRESH_MAX_MS
 
 
 def write_setting(name, value):
@@ -245,7 +258,7 @@ class App:
     def refresh(self):
         s = self.v_spacing.get()
         steady = 1000 / s
-        worst = int((1000 + REFRESH_MS) / s) + 1
+        worst = int((1000 + refresh_ms()) / s) + 1
         self.l_spacing.config(text=(
             f"Flashing content: about {steady:.1f} changes per second get through "
             f"({steady / 2:.1f} flashes), and never more than {min(worst, 6)} changes in any "

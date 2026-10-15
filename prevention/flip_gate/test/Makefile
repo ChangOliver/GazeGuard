@@ -21,8 +21,11 @@ pace_sim.c: pace_sim_shim.h pace_sim_main.c ../flip_gate.c
 	  sed -n '/^#define MIN_SPACING_MS/,/^#define MAX_SPACING_MS/p' ../flip_gate.c; \
 	  grep '^static unsigned int spacing_ms = ' ../flip_gate.c; \
 	  sed -n '/^#define WINDOW_N /,/^#define MAX_PACE_MS/p' ../flip_gate.c; \
-	  echo 'static u64 tr_release[WINDOW_N]; static unsigned int tr_head, tr_count;'; \
+	  echo 'static u64 tr_release[WINDOW_N], tr_frame_ns[WINDOW_N]; static unsigned int tr_head, tr_count;'; \
 	  grep '^static unsigned int window_n = ' ../flip_gate.c; \
+	  sed -n '/^static u64 notrace spacing_floor_ns/,/^}/p' ../flip_gate.c; \
+	  sed -n '/^static u64 notrace ring_margin_ns/,/^}/p' ../flip_gate.c; \
+	  sed -n '/^static u64 notrace spacing_gap_ns/,/^}/p' ../flip_gate.c; \
 	  sed -n '/^static u64 notrace earliest_release/,/^}/p' ../flip_gate.c; \
 	  cat pace_sim_main.c; } > $@
 

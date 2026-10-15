@@ -66,13 +66,16 @@
 #include <drm/drm_fourcc.h>
 #include <drm/drm_cache.h>
 #include <drm/drm_mode.h>
+#include <drm/drm_crtc.h>
+#include <drm/drm_modes.h>
+#include <drm/drm_vblank.h>
 
 #include "flip_gate_uapi.h"
 
 MODULE_LICENSE("GPL");
 MODULE_AUTHOR("GazeGuard");
 MODULE_DESCRIPTION("Check each frame before its page flip completes");
-MODULE_VERSION("0.4");
+MODULE_VERSION("0.5");
 
 #define TARGET_SYMBOL   "drm_mode_page_flip_ioctl"
 #define MAX_DEADLINE_MS 100
@@ -121,9 +124,9 @@ static const struct kernel_param_ops mode_ops = { .set = mode_set, .get = mode_g
 module_param_cb(mode, &mode_ops, NULL, 0644);
 MODULE_PARM_DESC(mode, "spacing (default), window, or observe");
 
-/* 170 ms is the floor: 1st to 7th transition is then >= 6 x 170 = 1020 ms at
- * release, and still > 1000 ms on screen after up to one refresh of display
- * delay on the first. */
+/* Lowest spacing a user can choose. The spacing the guarantee needs depends
+ * on the refresh rate (see spacing_floor_ns), and the larger of the two is
+ * used. 170 ms is above that floor from 50 Hz up. */
 #define MIN_SPACING_MS  170
 #define MAX_SPACING_MS  1000    /* larger is only stricter; capped below MAX_PACE_MS */
 static unsigned int spacing_ms = 200;
@@ -222,6 +225,7 @@ struct fg_sample {
     u32 outcome;
     u32 flags;
     u32 counted;            /* counted as a transition by the throttle */
+    u64 frame_ns;           /* refresh period of the display flipped to */
     int ret;
 };
 
@@ -523,15 +527,20 @@ out_put:
  * judged against, so it is counted too.
  *
  * Times kept here are when each counted frame was let go. The frame reaches
- * the screen at the next vblank, up to one refresh later; WINDOW_MARGIN_NS
- * and MIN_SPACING_MS cover that for a 60 Hz display. */
+ * the screen at the next vblank, up to one refresh period later, so each
+ * release is kept with the refresh period of its display, read per flip, and
+ * the window is widened by the longest of the kept periods (ring_margin_ns).
+ * No refresh rate is assumed. */
 #define WINDOW_N          6                         /* transitions per window */
 #define WINDOW_NS         (1000ULL * NSEC_PER_MSEC)
-#define WINDOW_MARGIN_NS  (17ULL * NSEC_PER_MSEC)   /* one 60 Hz refresh */
+#define FRAME_NS_MAX      (99ULL * NSEC_PER_MSEC)   /* slowest display handled (~10 Hz) */
+/* MAX_PACE_MS is at least WINDOW_NS + FRAME_NS_MAX, so the cap never binds */
 #define MAX_PACE_MS       1100                      /* hard cap on any hold */
 
 static DEFINE_MUTEX(pace_mutex);
 static u64 tr_release[WINDOW_N];    /* ring: last WINDOW_N counted releases */
+static u64 tr_frame_ns[WINDOW_N];   /* and the refresh period each was shown at */
+static u64 last_frame_ns;           /* refresh period of the latest gated flip */
 
 /* Window mode: transitions allowed per window. Six is the PRISM criterion;
  * fewer is stricter. */
@@ -553,30 +562,61 @@ static bool notrace is_unverified(u32 outcome)
     return outcome != FG_OUT_OK && outcome != FG_OUT_DETACHED;
 }
 
-/* Earliest moment this transition may be let go. Caller holds pace_mutex. */
-static u64 notrace earliest_release(int mode, u64 now)
+/* Least spacing at which six gaps outlast a window widened by one refresh
+ * period, so the backstop below never binds in steady state: 169.4 ms at
+ * 60 Hz, just over 170 ms at 50 Hz, 167.8 ms at 144 Hz. */
+static u64 notrace spacing_floor_ns(u64 frame_ns)
+{
+    return DIV_ROUND_UP_ULL(WINDOW_NS + frame_ns + 1, 6);
+}
+
+static u64 notrace spacing_gap_ns(u64 frame_ns)
+{
+    u64 gap = (u64)clamp_t(unsigned int, READ_ONCE(spacing_ms),
+                           MIN_SPACING_MS, MAX_SPACING_MS) * NSEC_PER_MSEC;
+
+    return max(gap, spacing_floor_ns(frame_ns));
+}
+
+/* The window's widening: the longest refresh period among the last WINDOW_N
+ * counted releases. A run of seven starts at one of them, and whichever it
+ * is, its display delay is covered, even across a refresh-rate change.
+ * Unused entries are 0. */
+static u64 notrace ring_margin_ns(void)
+{
+    u64 m = 0;
+    unsigned int i;
+
+    for (i = 0; i < WINDOW_N; i++)
+        m = max(m, tr_frame_ns[i]);
+    return m;
+}
+
+/* Earliest moment this transition may be let go, on a display with refresh
+ * period frame_ns. Caller holds pace_mutex. */
+static u64 notrace earliest_release(int mode, u64 now, u64 frame_ns)
 {
     u64 t = now;
 
     if (mode == FG_MODE_SPACING && tr_count) {
-        u64 gap = (u64)clamp_t(unsigned int, READ_ONCE(spacing_ms),
-                               MIN_SPACING_MS, MAX_SPACING_MS) * NSEC_PER_MSEC;
-        t = tr_release[(tr_head + WINDOW_N - 1) % WINDOW_N] + gap;
+        unsigned int old = tr_head % WINDOW_N;
+
+        t = tr_release[(tr_head + WINDOW_N - 1) % WINDOW_N] + spacing_gap_ns(frame_ns);
         /* Backstop: never more than WINDOW_N per (margined) window either.
          * In steady state the spacing already implies it, so this changes
          * nothing - except right after a switch from window mode, when the
          * last second may already hold a burst of six. */
         if (tr_count == WINDOW_N)
-            t = max(t, tr_release[tr_head % WINDOW_N] + WINDOW_NS + WINDOW_MARGIN_NS + 1);
+            t = max(t, tr_release[old] + WINDOW_NS + ring_margin_ns() + 1);
     } else if (mode == FG_MODE_WINDOW) {
         /* With n allowed per window, the new one may go only once the n-th
          * most recent is outside the (margined) window. The ring keeps the
          * last WINDOW_N, and (tr_head - n) is the n-th most recent. */
         unsigned int n = clamp_t(unsigned int, READ_ONCE(window_n), 1, WINDOW_N);
+        unsigned int old = (tr_head + WINDOW_N - n) % WINDOW_N;
 
         if (tr_count >= n)
-            t = tr_release[(tr_head + WINDOW_N - n) % WINDOW_N] +
-                WINDOW_NS + WINDOW_MARGIN_NS + 1;
+            t = tr_release[old] + WINDOW_NS + ring_margin_ns() + 1;
     }
     return max(t, now);
 }
@@ -605,7 +645,7 @@ static void notrace pace(struct fg_sample *s)
 
     mutex_lock(&pace_mutex);
     start = ktime_get_ns();
-    release = earliest_release(mode, start);
+    release = earliest_release(mode, start, s->frame_ns);
     cap = start + (u64)MAX_PACE_MS * NSEC_PER_MSEC;
     if (release > cap) {
         atomic_inc(&n_capped);
@@ -619,6 +659,7 @@ static void notrace pace(struct fg_sample *s)
 
     now = ktime_get_ns();
     tr_release[tr_head % WINDOW_N] = now;
+    tr_frame_ns[tr_head % WINDOW_N] = s->frame_ns;
     tr_head++;
     if (tr_count < WINDOW_N)
         tr_count++;
@@ -634,6 +675,32 @@ static void notrace pace(struct fg_sample *s)
     s->t_paced = now;
 }
 
+/* One refresh period of the display this flip is for, which bounds how long
+ * a released frame takes to reach the screen. DRM keeps it per CRTC from the
+ * active mode's timings; drivers without vblank support only have the mode.
+ * If neither gives a period up to FRAME_NS_MAX, assume FRAME_NS_MAX, the most
+ * cautious value handled. */
+static u64 notrace refresh_ns(struct drm_device *dev, void *data,
+                              struct drm_file *file_priv)
+{
+    const struct drm_mode_crtc_page_flip *req = data;
+    struct drm_crtc *crtc = drm_crtc_find(dev, file_priv, req->crtc_id);
+    unsigned int i;
+    u64 ns = 0;
+    int clock;
+
+    if (!crtc)
+        return FRAME_NS_MAX;
+    i = drm_crtc_index(crtc);
+    if (dev->vblank && i < dev->num_crtcs)
+        ns = max_t(int, READ_ONCE(dev->vblank[i].framedur_ns), 0);
+    clock = READ_ONCE(crtc->mode.clock);         /* kHz */
+    if (!ns && clock > 0)
+        ns = div_u64((u64)READ_ONCE(crtc->mode.htotal) *
+                     READ_ONCE(crtc->mode.vtotal) * 1000000, clock);
+    return ns && ns <= FRAME_NS_MAX ? ns : FRAME_NS_MAX;
+}
+
 /* Replacement for drm_mode_page_flip_ioctl, reached by redirecting regs->ip.
  * Runs in the caller's own process context, so sleeping is legal. */
 static int notrace gate_override(struct drm_device *dev, void *data,
@@ -647,6 +714,8 @@ static int notrace gate_override(struct drm_device *dev, void *data,
 
     if (gate_live()) {
         atomic_inc(&n_gated);
+        s.frame_ns = refresh_ns(dev, data, file_priv);
+        WRITE_ONCE(last_frame_ns, s.frame_ns);
         do_gate(dev, data, file_priv, &s);
         pace(&s);
     } else {
@@ -903,7 +972,8 @@ static ssize_t status_show(struct kobject *kobj, struct kobj_attribute *attr, ch
                       "detector      %s\n"
                       "bypassed      %s\n"
                       "mode          %s\n"
-                      "spacing_ms    %u\n"
+                      "refresh_us    %llu\n"
+                      "spacing_ms    %llu\n"
                       "window_n      %u\n"
                       "deadline_ms   %u\n"
                       "seen          %d\n"
@@ -926,7 +996,9 @@ static ssize_t status_show(struct kobject *kobj, struct kobj_attribute *attr, ch
                       atomic_read(&attached) ? "attached" : "none",
                       atomic_read(&bypassed) ? "yes" : "no",
                       mode_str[READ_ONCE(pace_mode)],
-                      clamp_t(unsigned int, READ_ONCE(spacing_ms), MIN_SPACING_MS, MAX_SPACING_MS),
+                      READ_ONCE(last_frame_ns) / NSEC_PER_USEC,
+                      DIV_ROUND_UP_ULL(spacing_gap_ns(READ_ONCE(last_frame_ns) ?: FRAME_NS_MAX),
+                                       NSEC_PER_MSEC),
                       clamp_t(unsigned int, READ_ONCE(window_n), 1, WINDOW_N),
                       READ_ONCE(deadline_ms),
                       atomic_read(&n_seen), atomic_read(&n_gated),

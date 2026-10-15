@@ -69,6 +69,15 @@ illustrative, not medical advice.
 | high-luminance transitions (`-HDR`) | on / off | - |
 | longest wait for a check (`deadline_ms`) | 15-100 ms | not a safety setting: lower means more pauses, higher means more delay |
 
+- **No refresh rate is assumed.** A frame reaches the screen up to one
+  refresh after the gate lets it go, and the throttle's margins cover that
+  delay. The gate reads the display's refresh period on every flip
+  (`refresh_us` in `/sys/kernel/flip_gate/status`), and raises the spacing to
+  the floor for that rate if it is below it. The floor is 169.4 ms at 60 Hz,
+  just over 170 ms at 50 Hz and 174 ms at 24 Hz; `status` shows the spacing
+  actually in use. If the
+  period cannot be read, the gate assumes 99 ms, the slowest display it
+  handles. Variable refresh rate (FreeSync, G-Sync) is not supported.
 - **Kernel settings apply on the next frame,** even while protection is
   running. The screen size, distance and high-luminance settings are read by
   `gate_detector` at startup, so changing them restarts it. That leaves the
